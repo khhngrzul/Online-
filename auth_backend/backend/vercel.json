@@ -1,0 +1,10 @@
+{
+  "installCommand": "pip install -r requirements.txt",
+  "buildCommand": "bash vercel_build.sh",
+  "rewrites": [
+    {
+      "source": "/(.*)",
+      "destination": "/api/index.py"
+    }
+  ]
+}
