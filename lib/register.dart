@@ -185,14 +185,6 @@ class _SchoolRegisterScreenState extends State<SchoolRegisterScreen>
 
                             const SizedBox(height: 22),
 
-                            _buildSectionTitle(
-                              'Хувийн мэдээлэл',
-                              'Өөрийн үндсэн мэдээллээ оруулна уу',
-                              Icons.person_outline_rounded,
-                            ),
-
-                            const SizedBox(height: 14),
-
                             Row(
                               children: [
                                 Expanded(
@@ -269,14 +261,6 @@ class _SchoolRegisterScreenState extends State<SchoolRegisterScreen>
 
                             const SizedBox(height: 22),
 
-                            _buildSectionTitle(
-                              'Сургалтын мэдээлэл',
-                              'Курс болон тэнхимээ сонгоно уу',
-                              Icons.school_outlined,
-                            ),
-
-                            const SizedBox(height: 14),
-
                             Row(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
@@ -331,14 +315,6 @@ class _SchoolRegisterScreenState extends State<SchoolRegisterScreen>
                             ],
 
                             const SizedBox(height: 22),
-
-                            _buildSectionTitle(
-                              'Нууцлалын мэдээлэл',
-                              'Өөрийн нэвтрэх нууц үгийг үүсгэнэ үү',
-                              Icons.lock_outline_rounded,
-                            ),
-
-                            const SizedBox(height: 14),
 
                             // НУУЦ ҮГ
                             _buildTextField(
@@ -552,46 +528,6 @@ class _SchoolRegisterScreenState extends State<SchoolRegisterScreen>
           ),
         ],
       ),
-    );
-  }
-
-  // SECTION TITLE
-  Widget _buildSectionTitle(String title, String subtitle, IconData icon) {
-    return Row(
-      children: [
-        Container(
-          width: 42,
-          height: 42,
-          decoration: BoxDecoration(
-            color: const Color(0xFFF8EEF1),
-            borderRadius: BorderRadius.circular(13),
-          ),
-          child: Icon(icon, color: wine2, size: 21),
-        ),
-
-        const SizedBox(width: 12),
-
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                title,
-                style: const TextStyle(
-                  color: darkText,
-                  fontSize: 15,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              const SizedBox(height: 3),
-              Text(
-                subtitle,
-                style: const TextStyle(color: mutedText, fontSize: 11),
-              ),
-            ],
-          ),
-        ),
-      ],
     );
   }
 
