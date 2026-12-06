@@ -1,5 +1,10 @@
+from datetime import timedelta
+
 from django.conf import settings
 from django.db import models
+from django.utils import timezone
+
+PRESENCE_TIMEOUT = timedelta(seconds=75)
 
 
 class StudentProfile(models.Model):
@@ -12,6 +17,15 @@ class StudentProfile(models.Model):
     phone_number = models.CharField(max_length=20)
     course = models.CharField(max_length=20, blank=True)
     department = models.CharField(max_length=100, blank=True)
+    image = models.ImageField(upload_to='profiles/', blank=True, null=True)
+    last_seen = models.DateTimeField(blank=True, null=True)
+
+    @property
+    def is_online(self):
+        return (
+            self.last_seen is not None
+            and self.last_seen >= timezone.now() - PRESENCE_TIMEOUT
+        )
 
     def __str__(self):
         return self.student_code

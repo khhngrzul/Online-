@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'chat_page.dart';
 import 'models.dart';
+import 'student_profile.dart';
 
 // ===== ЗАР =====
 Widget itemPic(Item it, double h, double emoji) => Container(
@@ -259,7 +261,7 @@ Widget itemCard(BuildContext c, Item it) => InkWell(
                             fontSize: 10,
                             fontWeight: FontWeight.w700,
                             color: it.kind.color)))),
-            if (app.favs.contains(it))
+            if (it.isFavorite)
               const Positioned(
                   right: 8,
                   top: 8,
@@ -298,11 +300,23 @@ Widget itemCard(BuildContext c, Item it) => InkWell(
                       ),
                     ),
                     const SizedBox(height: 8),
-                    Text('👤 ${it.owner.name}',
+                    InkWell(
+                      onTap: () => Navigator.push(
+                        c,
+                        MaterialPageRoute(
+                          builder: (_) => StudentProfilePage(user: it.owner),
+                        ),
+                      ),
+                      child: Text(
+                        '👤 ${it.owner.name}',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
-                            fontSize: 11, color: Colors.black54)),
+                          fontSize: 11,
+                          color: Colors.black54,
+                        ),
+                      ),
+                    ),
                     const SizedBox(height: 4),
                     Text(it.price,
                         maxLines: 1,
@@ -323,16 +337,23 @@ class ItemPage extends StatelessWidget {
   Widget build(BuildContext context) => ListenableBuilder(
         listenable: app,
         builder: (c, _) {
-          final mine = it.owner == app.me, fav = app.favs.contains(it);
+          final mine = it.owner == app.me, fav = it.isFavorite;
           return Scaffold(
             appBar: AppBar(title: const Text('Зарын дэлгэрэнгүй'), actions: [
               if (!mine)
                 IconButton(
                     icon: Icon(fav ? Icons.favorite : Icons.favorite_border,
                         color: fav ? Colors.redAccent : null),
-                    onPressed: () {
-                      fav ? app.favs.remove(it) : app.favs.add(it);
-                      app.change();
+                    onPressed: () async {
+                      try {
+                        await app.toggleFavorite(it);
+                      } on Exception catch (error) {
+                        if (c.mounted) {
+                          ScaffoldMessenger.of(c).showSnackBar(
+                            SnackBar(content: Text(error.toString())),
+                          );
+                        }
+                      }
                     }),
               if (mine)
                 IconButton(
@@ -376,19 +397,23 @@ class ItemPage extends StatelessWidget {
                   title: Text(it.owner.name,
                       style: const TextStyle(fontWeight: FontWeight.w700)),
                   subtitle:
-                      Text('${it.owner.faculty} ·${it.owner.year}-р курс')),
+                      Text('${it.owner.faculty} ·${it.owner.year}-р курс'),
+                  onTap: () => Navigator.push(
+                        c,
+                        MaterialPageRoute(
+                          builder: (_) => StudentProfilePage(user: it.owner),
+                        ),
+                      )),
               const SizedBox(height: 10),
-              if (!mine)
+              if (!mine && !it.owner.code.startsWith('remote-'))
                 FilledButton.icon(
                   style: FilledButton.styleFrom(
                       minimumSize: const Size.fromHeight(50),
                       backgroundColor: kAcc),
                   onPressed: () => Navigator.push(
-                      c,
-                      MaterialPageRoute(
-                          builder: (_) => ChatPage(it.owner.name))),
+                      c, MaterialPageRoute(builder: (_) => ChatPage(it.owner))),
                   icon: const Icon(Icons.chat),
-                  label: const Text('Мессеж бичих'),
+                  label: const Text('Чат бичих'),
                 ),
             ]),
           );
@@ -397,8 +422,22 @@ class ItemPage extends StatelessWidget {
 }
 
 // ===== ЧАТ =====
-class ChatsTab extends StatelessWidget {
+class ChatsTab extends StatefulWidget {
   const ChatsTab({super.key});
+
+  @override
+  State<ChatsTab> createState() => _ChatsTabState();
+}
+
+class _ChatsTabState extends State<ChatsTab> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) unawaited(app.loadConversations(force: true));
+    });
+  }
+
   @override
   Widget build(BuildContext context) => ListenableBuilder(
         listenable: app,
@@ -456,105 +495,63 @@ class ChatsTab extends StatelessWidget {
               ),
             ),
             Expanded(
-              child: app.chats.isEmpty
-                  ? const Center(
-                      child: Text('Зарын хуудаснаас мессеж эхлүүлээрэй 💬'))
-                  : ListView(children: [
-                      for (final e in app.chats.entries)
-                        ListTile(
-                          leading: avatar(userByName(e.key), fallback: e.key),
-                          title: Text(e.key,
-                              style:
-                                  const TextStyle(fontWeight: FontWeight.w700)),
-                          subtitle: Text(e.value.last.text,
-                              maxLines: 1, overflow: TextOverflow.ellipsis),
-                          onTap: () => Navigator.push(
-                              c,
-                              MaterialPageRoute(
-                                  builder: (_) => ChatPage(e.key))),
-                        ),
-                    ]),
+              child: app.conversationsLoading && app.chatThreads.isEmpty
+                  ? const Center(child: CircularProgressIndicator())
+                  : app.conversationsError != null
+                      ? Center(
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                'Чатыг ачаалж чадсангүй\n${app.conversationsError}',
+                                textAlign: TextAlign.center,
+                              ),
+                              TextButton(
+                                onPressed: () => unawaited(
+                                  app.loadConversations(force: true),
+                                ),
+                                child: const Text('Дахин оролдох'),
+                              ),
+                            ],
+                          ),
+                        )
+                      : app.chatThreads.isEmpty
+                          ? const Center(
+                              child: Text(
+                                'Зарын эзний профайлаас мессеж эхлүүлээрэй 💬',
+                                textAlign: TextAlign.center,
+                              ),
+                            )
+                          : ListView(
+                              children: [
+                                for (final thread in app.chatThreads)
+                                  ListTile(
+                                    leading: avatar(
+                                      thread.other,
+                                      showOnline: true,
+                                    ),
+                                    title: Text(
+                                      thread.other.name,
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                    subtitle: Text(
+                                      thread.lastMessage,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                    onTap: () => Navigator.push(
+                                      c,
+                                      MaterialPageRoute(
+                                        builder: (_) => ChatPage(thread.other),
+                                      ),
+                                    ),
+                                  ),
+                              ],
+                            ),
             ),
           ]),
         ),
-      );
-}
-
-class ChatPage extends StatefulWidget {
-  final String other;
-  const ChatPage(this.other, {super.key});
-  @override
-  State<ChatPage> createState() => _ChatPageState();
-}
-
-class _ChatPageState extends State<ChatPage> {
-  final t = TextEditingController();
-  @override
-  Widget build(BuildContext context) => ListenableBuilder(
-        listenable: app,
-        builder: (c, _) {
-          final msgs = app.chats[widget.other] ?? [];
-          return Scaffold(
-            appBar: AppBar(
-                title: Row(children: [
-              avatar(userByName(widget.other), r: 16, fallback: widget.other),
-              const SizedBox(width: 10),
-              Text(widget.other)
-            ])),
-            body: Column(children: [
-              Expanded(
-                child: ListView(padding: const EdgeInsets.all(14), children: [
-                  for (final m in msgs)
-                    Align(
-                      alignment:
-                          m.mine ? Alignment.centerRight : Alignment.centerLeft,
-                      child: Container(
-                        margin: const EdgeInsets.symmetric(vertical: 4),
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 14, vertical: 10),
-                        constraints: BoxConstraints(
-                            maxWidth: MediaQuery.of(c).size.width * .75),
-                        decoration: BoxDecoration(
-                            color: m.mine ? kPri : Colors.white,
-                            borderRadius: BorderRadius.circular(18),
-                            border: m.mine
-                                ? null
-                                : Border.all(color: const Color(0xFFF0D5DC))),
-                        child: Text(m.text,
-                            style: TextStyle(
-                                color: m.mine ? Colors.white : Colors.black87)),
-                      ),
-                    ),
-                ]),
-              ),
-              SafeArea(
-                child: Padding(
-                  padding: const EdgeInsets.all(10),
-                  child: Row(children: [
-                    Expanded(
-                        child: TextField(
-                            controller: t,
-                            decoration: InputDecoration(
-                                hintText: 'Мессеж бичих...',
-                                filled: true,
-                                fillColor: Colors.white,
-                                border: OutlineInputBorder(
-                                    borderRadius: BorderRadius.circular(30),
-                                    borderSide: BorderSide.none)))),
-                    const SizedBox(width: 8),
-                    IconButton.filled(
-                        style: IconButton.styleFrom(backgroundColor: kDark),
-                        onPressed: () {
-                          if (t.text.trim().isEmpty) return;
-                          app.send(widget.other, t.text.trim());
-                          t.clear();
-                        },
-                        icon: const Icon(Icons.send)),
-                  ]),
-                ),
-              ),
-            ]),
-          );
-        },
       );
 }

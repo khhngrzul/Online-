@@ -1,10 +1,20 @@
+from django.db.models import Q, Value
+from django.db.models.functions import Concat
+from django.utils import timezone
 from rest_framework import generics
 from rest_framework.permissions import AllowAny, IsAuthenticated
+from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 
-from .serializers import LoginSerializer, RegisterSerializer, UserProfileSerializer
+from .models import PRESENCE_TIMEOUT, StudentProfile
+from .serializers import (
+    LoginSerializer,
+    RegisterSerializer,
+    StudentDirectorySerializer,
+    UserProfileSerializer,
+)
 
 
 class RegisterView(generics.CreateAPIView):
@@ -19,9 +29,71 @@ class LoginView(TokenObtainPairView):
 
 class MeView(APIView):
     permission_classes = [IsAuthenticated]
+    parser_classes = [MultiPartParser, FormParser]
 
     def get(self, request):
-        return Response(UserProfileSerializer(request.user).data)
+        serializer = UserProfileSerializer(
+            request.user,
+            context={'request': request},
+        )
+        return Response(serializer.data)
+
+    def patch(self, request):
+        profile = request.user.student_profile
+        image = request.data.get('image')
+        if image is not None:
+            profile.image = image
+            profile.save(update_fields=['image'])
+        serializer = UserProfileSerializer(
+            request.user,
+            context={'request': request},
+        )
+        return Response(serializer.data)
+
+
+class PresenceView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        now = timezone.now()
+        StudentProfile.objects.filter(user=request.user).update(last_seen=now)
+        online_codes = StudentProfile.objects.filter(
+            last_seen__gte=now - PRESENCE_TIMEOUT,
+        ).values_list('student_code', flat=True)
+        return Response({'online_codes': list(online_codes)})
+
+
+class StudentSearchView(generics.ListAPIView):
+    serializer_class = StudentDirectorySerializer
+    permission_classes = [IsAuthenticated]
+
+    def get_queryset(self):
+        students = StudentProfile.objects.select_related('user').filter(
+            user__is_active=True,
+        ).exclude(user=self.request.user)
+        search = self.request.query_params.get('search', '').strip()
+        if search:
+            students = students.annotate(
+                full_name=Concat(
+                    'user__last_name',
+                    Value(' '),
+                    'user__first_name',
+                ),
+                reverse_full_name=Concat(
+                    'user__first_name',
+                    Value(' '),
+                    'user__last_name',
+                ),
+            ).filter(
+                Q(student_code__icontains=search)
+                | Q(user__first_name__icontains=search)
+                | Q(user__last_name__icontains=search)
+                | Q(full_name__icontains=search)
+                | Q(reverse_full_name__icontains=search)
+                | Q(department__icontains=search)
+                | Q(course__icontains=search)
+            )
+        return students.order_by('-user__date_joined', 'student_code')[:50]
 
 
 class RefreshView(TokenRefreshView):

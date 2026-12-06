@@ -1,10 +1,15 @@
+import 'dart:async';
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'models.dart';
+import 'student_profile.dart';
+import 'student_search.dart';
 
 // ===== НҮҮР =====
 class HomeTab extends StatelessWidget {
-  const HomeTab({super.key});
+  final VoidCallback onOpenNotifications;
+
+  const HomeTab({super.key, required this.onOpenNotifications});
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
@@ -80,6 +85,34 @@ class HomeTab extends StatelessWidget {
                         ],
                       ),
                     ),
+                    IconButton(
+                      tooltip: 'Оюутан хайх',
+                      style: IconButton.styleFrom(
+                        backgroundColor: Colors.white24,
+                        foregroundColor: Colors.white,
+                      ),
+                      onPressed: () => Navigator.push(
+                        c,
+                        MaterialPageRoute(
+                          builder: (_) => const StudentSearchPage(),
+                        ),
+                      ),
+                      icon: const Icon(Icons.search),
+                    ),
+                    IconButton(
+                      tooltip: 'Мэдэгдэл',
+                      style: IconButton.styleFrom(
+                        backgroundColor: Colors.white24,
+                        foregroundColor: Colors.white,
+                      ),
+                      onPressed: onOpenNotifications,
+                      icon: Badge(
+                        isLabelVisible: app.unreadNotificationCount > 0,
+                        label: Text('${app.unreadNotificationCount}'),
+                        child: const Icon(Icons.notifications_none),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
                     Container(
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
@@ -401,7 +434,9 @@ class HomeTab extends StatelessWidget {
 
 // ===== САМБАР =====
 class BoardTab extends StatefulWidget {
-  const BoardTab({super.key});
+  final int? focusPostId;
+
+  const BoardTab({super.key, this.focusPostId});
 
   @override
   State<BoardTab> createState() => _BoardTabState();
@@ -410,6 +445,38 @@ class BoardTab extends StatefulWidget {
 class _BoardTabState extends State<BoardTab> {
   String query = '';
   String category = 'Бүгд';
+  late int? _focusedPostId;
+
+  List<Post> get _displayPosts {
+    final visible = app.posts.where((post) {
+      final matchesQuery = query.isEmpty ||
+          post.text.toLowerCase().contains(query.toLowerCase()) ||
+          post.author.name.toLowerCase().contains(query.toLowerCase());
+      final matchesCategory = category == 'Бүгд' || post.category == category;
+      return matchesQuery && matchesCategory;
+    }).toList();
+    if (_focusedPostId != null) {
+      final focused = app.posts.where(
+        (post) => post.backendId == _focusedPostId,
+      );
+      if (focused.isNotEmpty) {
+        visible.remove(focused.first);
+        visible.insert(0, focused.first);
+      }
+    }
+    return visible;
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _focusedPostId = widget.focusPostId;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        unawaited(app.loadPosts(force: _focusedPostId != null));
+      }
+    });
+  }
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
@@ -487,6 +554,31 @@ class _BoardTabState extends State<BoardTab> {
                 ),
               ),
               const SizedBox(height: 14),
+              if (app.postsError != null)
+                Container(
+                  margin: const EdgeInsets.only(bottom: 12),
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: kSoft,
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          'Нийтлэлүүдийг ачаалж чадсангүй: ${app.postsError}',
+                          style: const TextStyle(color: kInk, fontSize: 12),
+                        ),
+                      ),
+                      TextButton(
+                        onPressed: () => unawaited(
+                          app.loadPosts(force: true),
+                        ),
+                        child: const Text('Дахин'),
+                      ),
+                    ],
+                  ),
+                ),
               SizedBox(
                 height: 42,
                 child: ListView(
@@ -519,41 +611,74 @@ class _BoardTabState extends State<BoardTab> {
                 ),
               ),
               const SizedBox(height: 14),
-              for (final p in app.posts.where((p) {
-                final matchesQuery = query.isEmpty ||
-                    p.text.toLowerCase().contains(query.toLowerCase()) ||
-                    p.author.name.toLowerCase().contains(query.toLowerCase());
-                final matchesCategory =
-                    category == 'Бүгд' || p.category == category;
-                return matchesQuery && matchesCategory;
-              }))
+              for (final p in _displayPosts)
                 Container(
+                  key: p.backendId == null
+                      ? null
+                      : ValueKey('board-post-${p.backendId}'),
                   margin: const EdgeInsets.only(bottom: 12),
                   padding: const EdgeInsets.all(14),
-                  decoration: cardBox(),
+                  decoration:
+                      _focusedPostId != null && p.backendId == _focusedPostId
+                          ? BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(22),
+                              border: Border.all(color: kAcc, width: 2),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: kPri.withAlpha(30),
+                                  blurRadius: 16,
+                                  offset: const Offset(0, 6),
+                                ),
+                              ],
+                            )
+                          : cardBox(),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Row(
                         children: [
-                          avatar(p.author, r: 16),
+                          InkWell(
+                            borderRadius: BorderRadius.circular(24),
+                            onTap: () => Navigator.push(
+                              c,
+                              MaterialPageRoute(
+                                builder: (_) =>
+                                    StudentProfilePage(user: p.author),
+                              ),
+                            ),
+                            child: avatar(
+                              p.author,
+                              r: 16,
+                              showOnline: true,
+                            ),
+                          ),
                           const SizedBox(width: 10),
                           Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  p.author.name,
-                                  style: const TextStyle(
-                                      fontWeight: FontWeight.w800,
-                                      fontSize: 16),
+                            child: InkWell(
+                              onTap: () => Navigator.push(
+                                c,
+                                MaterialPageRoute(
+                                  builder: (_) =>
+                                      StudentProfilePage(user: p.author),
                                 ),
-                                Text(
-                                  '${p.author.year}-р курс · 2ц өмнө',
-                                  style: const TextStyle(
-                                      color: Colors.black54, fontSize: 12),
-                                ),
-                              ],
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    p.author.name,
+                                    style: const TextStyle(
+                                        fontWeight: FontWeight.w800,
+                                        fontSize: 16),
+                                  ),
+                                  Text(
+                                    '${p.author.year}-р курс · 2ц өмнө',
+                                    style: const TextStyle(
+                                        color: Colors.black54, fontSize: 12),
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
                           Container(
@@ -579,6 +704,35 @@ class _BoardTabState extends State<BoardTab> {
                           child: Text(
                             p.text,
                             style: const TextStyle(fontSize: 16),
+                          ),
+                        ),
+                      if (p.img != null || p.imageUrl != null)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 12),
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(14),
+                            child: p.img != null
+                                ? Image.memory(
+                                    p.img!,
+                                    width: double.infinity,
+                                    height: 220,
+                                    fit: BoxFit.cover,
+                                  )
+                                : Image.network(
+                                    p.imageUrl!,
+                                    width: double.infinity,
+                                    height: 220,
+                                    fit: BoxFit.cover,
+                                    errorBuilder: (_, __, ___) => Container(
+                                      height: 120,
+                                      color: kSoft,
+                                      alignment: Alignment.center,
+                                      child: const Icon(
+                                        Icons.broken_image_outlined,
+                                        color: kPri,
+                                      ),
+                                    ),
+                                  ),
                           ),
                         ),
                       if (p.comments.isNotEmpty)
@@ -639,20 +793,27 @@ class _BoardTabState extends State<BoardTab> {
                       Row(
                         children: [
                           TextButton.icon(
-                            onPressed: () {
-                              p.likes.contains(app.me)
-                                  ? p.likes.remove(app.me)
-                                  : p.likes.add(app.me!);
-                              app.change();
+                            onPressed: () async {
+                              try {
+                                await app.togglePostLike(p);
+                              } on Exception catch (error) {
+                                if (c.mounted) {
+                                  ScaffoldMessenger.of(c).showSnackBar(
+                                    SnackBar(
+                                      content: Text(error.toString()),
+                                    ),
+                                  );
+                                }
+                              }
                             },
                             icon: Icon(
-                              p.likes.contains(app.me)
+                              p.likedByMe
                                   ? Icons.favorite
                                   : Icons.favorite_border,
                               size: 18,
                               color: Colors.redAccent,
                             ),
-                            label: Text('${p.likes.length}'),
+                            label: Text('${p.likeCount}'),
                           ),
                           TextButton.icon(
                             onPressed: () async {
@@ -662,8 +823,17 @@ class _BoardTabState extends State<BoardTab> {
                                 'Сэтгэгдэл бичих...',
                               );
                               if (t != null && t.isNotEmpty) {
-                                p.comments.add((app.me!, t));
-                                app.change();
+                                try {
+                                  await app.addPostComment(p, t);
+                                } on Exception catch (error) {
+                                  if (c.mounted) {
+                                    ScaffoldMessenger.of(c).showSnackBar(
+                                      SnackBar(
+                                        content: Text(error.toString()),
+                                      ),
+                                    );
+                                  }
+                                }
                               }
                             },
                             icon: const Icon(
@@ -687,6 +857,7 @@ void addPostSheet(BuildContext context) {
   final text = TextEditingController();
   Uint8List? img;
   var category = 'Материал';
+  var submitting = false;
 
   showModalBottomSheet(
     context: context,
@@ -984,19 +1155,33 @@ void addPostSheet(BuildContext context) {
                             fontSize: 14,
                           ),
                         ),
-                        onPressed: text.text.trim().isEmpty && img == null
+                        onPressed: (text.text.trim().isEmpty && img == null) ||
+                                submitting
                             ? null
-                            : () {
-                                app.posts.insert(
-                                  0,
-                                  Post(app.me!, text.text.trim(), img, null,
-                                      category),
-                                );
-                                app.change();
-                                Navigator.pop(ctx);
+                            : () async {
+                                setM(() => submitting = true);
+                                try {
+                                  await app.createPost(
+                                    text: text.text.trim(),
+                                    category: category,
+                                    image: img,
+                                  );
+                                  if (ctx.mounted) Navigator.pop(ctx);
+                                } on Exception catch (error) {
+                                  if (ctx.mounted) {
+                                    setM(() => submitting = false);
+                                    ScaffoldMessenger.of(ctx).showSnackBar(
+                                      SnackBar(
+                                        content: Text(error.toString()),
+                                      ),
+                                    );
+                                  }
+                                }
                               },
                         icon: const Icon(Icons.send_rounded, size: 17),
-                        label: const Text('Нийтлэх'),
+                        label: Text(
+                          submitting ? 'Нийтэлж байна...' : 'Нийтлэх',
+                        ),
                       ),
                     ),
                   ],

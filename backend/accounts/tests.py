@@ -1,5 +1,12 @@
+from io import BytesIO
+from tempfile import TemporaryDirectory
+
+from django.contrib.auth import get_user_model
+from django.core.files.uploadedfile import SimpleUploadedFile
 from rest_framework import status
 from rest_framework.test import APITestCase
+from django.test import override_settings
+from PIL import Image
 
 from .models import StudentProfile
 
@@ -88,3 +95,79 @@ class StudentAuthApiTests(APITestCase):
         )
 
         self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
+
+    def test_authenticated_student_can_save_profile_image(self):
+        registration = self.client.post(
+            self.register_url,
+            self.registration_data,
+            format='json',
+        )
+        user = get_user_model().objects.get(username='STU24001')
+        image_buffer = BytesIO()
+        Image.new('RGB', (1, 1), color='red').save(image_buffer, format='PNG')
+
+        with TemporaryDirectory() as media_root:
+            with override_settings(MEDIA_ROOT=media_root):
+                self.client.force_authenticate(user=user)
+                response = self.client.patch(
+                    self.me_url,
+                    {
+                        'image': SimpleUploadedFile(
+                            'profile.png',
+                            image_buffer.getvalue(),
+                            content_type='image/png',
+                        ),
+                    },
+                    format='multipart',
+                )
+
+        self.assertEqual(registration.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertTrue(StudentProfile.objects.get(user=user).image)
+        self.assertIn('/media/profiles/', response.data['image'])
+
+    def test_presence_heartbeat_returns_active_student_codes(self):
+        self.client.post(
+            self.register_url,
+            self.registration_data,
+            format='json',
+        )
+        user = get_user_model().objects.get(username='STU24001')
+        self.client.force_authenticate(user=user)
+
+        response = self.client.post('/api/auth/presence/', {}, format='json')
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertIn('STU24001', response.data['online_codes'])
+        self.assertIsNotNone(StudentProfile.objects.get(user=user).last_seen)
+
+    def test_authenticated_student_can_find_newly_registered_students(self):
+        self.client.post(
+            self.register_url,
+            self.registration_data,
+            format='json',
+        )
+        new_student_data = {
+            **self.registration_data,
+            'last_name': 'Blue',
+            'first_name': 'Sky',
+            'student_code': 'STU24002',
+            'email': 'sky@example.com',
+        }
+        self.client.post(
+            self.register_url,
+            new_student_data,
+            format='json',
+        )
+        current_user = get_user_model().objects.get(username='STU24001')
+        self.client.force_authenticate(user=current_user)
+
+        response = self.client.get('/api/auth/students/?search=Sky%20Blue')
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(len(response.data), 1)
+        self.assertEqual(response.data[0]['student_code'], 'STU24002')
+        self.assertEqual(response.data[0]['name'], 'Blue Sky')
+        self.assertIn('is_online', response.data[0])
+        self.assertNotIn('email', response.data[0])
+        self.assertNotIn('phone_number', response.data[0])

@@ -218,7 +218,7 @@ class _SchoolRegisterScreenState extends State<SchoolRegisterScreen>
                     ),
                     boxShadow: [
                       BoxShadow(
-                        color: Colors.black.withOpacity(0.18),
+                        color: Colors.black.withValues(alpha: 0.18),
                         blurRadius: 25,
                         offset: const Offset(0, -5),
                       ),
@@ -454,7 +454,7 @@ class _SchoolRegisterScreenState extends State<SchoolRegisterScreen>
                             borderRadius: BorderRadius.circular(30),
                             boxShadow: [
                               BoxShadow(
-                                color: wine2.withOpacity(0.4),
+                                color: wine2.withValues(alpha: 0.4),
                                 blurRadius: 10,
                                 offset: const Offset(0, 4),
                               ),
@@ -507,7 +507,7 @@ class _SchoolRegisterScreenState extends State<SchoolRegisterScreen>
       height: 48,
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: wine1.withOpacity(0.1),
+        color: wine1.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(30),
       ),
       child: Row(
@@ -537,7 +537,7 @@ class _SchoolRegisterScreenState extends State<SchoolRegisterScreen>
                   borderRadius: BorderRadius.circular(26),
                   boxShadow: [
                     BoxShadow(
-                      color: wine2.withOpacity(0.3),
+                      color: wine2.withValues(alpha: 0.3),
                       blurRadius: 8,
                       offset: const Offset(0, 3),
                     )
@@ -625,7 +625,7 @@ class _SchoolRegisterScreenState extends State<SchoolRegisterScreen>
       ),
       padding: const EdgeInsets.symmetric(horizontal: 4),
       child: DropdownButtonFormField<String>(
-        value: value,
+        initialValue: value,
         isExpanded: true,
         hint: Text(
           hintText,

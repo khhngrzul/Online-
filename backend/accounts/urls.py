@@ -1,10 +1,19 @@
 from django.urls import path
 
-from .views import LoginView, MeView, RefreshView, RegisterView
+from .views import (
+    LoginView,
+    MeView,
+    PresenceView,
+    RefreshView,
+    RegisterView,
+    StudentSearchView,
+)
 
 urlpatterns = [
     path('register/', RegisterView.as_view(), name='auth-register'),
     path('login/', LoginView.as_view(), name='auth-login'),
     path('token/refresh/', RefreshView.as_view(), name='auth-token-refresh'),
     path('me/', MeView.as_view(), name='auth-me'),
+    path('presence/', PresenceView.as_view(), name='auth-presence'),
+    path('students/', StudentSearchView.as_view(), name='auth-students'),
 ]
