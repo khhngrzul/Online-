@@ -37,7 +37,9 @@ class _MarketTabState extends State<MarketTab> {
   @override
   void initState() {
     super.initState();
-    unawaited(app.loadItems());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) unawaited(app.loadItems());
+    });
   }
 
   @override

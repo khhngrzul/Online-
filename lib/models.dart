@@ -63,9 +63,9 @@ extension ItemCategoryX on ItemCategory {
       case ItemCategory.books:
         return 'Ном';
       case ItemCategory.electronics:
-        return 'Электроник';
+        return 'Электрон';
       case ItemCategory.accessories:
-        return 'Бусад';
+        return 'Аксессуар';
       case ItemCategory.clothing:
         return 'Хувцас';
       case ItemCategory.transport:
@@ -340,23 +340,54 @@ class AppState extends ChangeNotifier {
     );
   }
 
-  String? login(String code, String pass) {
-    final u = users[code];
-    if (u == null || u.pass != pass) return 'Оюутны код эсвэл нууц үг буруу';
-    me = u;
+  Future<void> login(String code, String password) async {
+    final profile = await _api.login(
+      studentCode: code,
+      password: password,
+    );
+    final studentCode = (profile['student_code'] ?? code).toString();
+    final firstName = (profile['first_name'] ?? '').toString().trim();
+    final lastName = (profile['last_name'] ?? '').toString().trim();
+    final fullName = '$lastName $firstName'.trim();
+    final course = RegExp(r'\d+')
+        .firstMatch((profile['course'] ?? '').toString())
+        ?.group(0);
+    final user = User(
+      fullName.isEmpty ? studentCode : fullName,
+      studentCode,
+      '',
+      (profile['department'] ?? '').toString(),
+      int.tryParse(course ?? '') ?? 1,
+    );
+    users[studentCode] = user;
+    me = user;
     notifyListeners();
-    return null;
   }
 
-  String? register(User u) {
-    if (users.containsKey(u.code)) return 'Энэ оюутны код бүртгэлтэй байна';
-    users[u.code] = u;
-    me = u;
-    notifyListeners();
-    return null;
+  Future<void> registerStudent({
+    required String lastName,
+    required String firstName,
+    required String studentCode,
+    required String phoneNumber,
+    required String email,
+    required String password,
+    required String course,
+    required String department,
+  }) {
+    return _api.registerStudent(
+      lastName: lastName,
+      firstName: firstName,
+      studentCode: studentCode,
+      phoneNumber: phoneNumber,
+      email: email,
+      password: password,
+      course: course,
+      department: department,
+    );
   }
 
   void logout() {
+    _api.clearSession();
     me = null;
     notifyListeners();
   }
@@ -748,46 +779,32 @@ void addItemSheet(BuildContext context) {
                     borderRadius: BorderRadius.circular(14),
                   ),
                 ),
-                onPressed: saving
-                    ? null
-                    : () async {
-                        if (titleController.text.trim().isEmpty ||
-                            app.me == null) {
-                          ScaffoldMessenger.of(ctx).showSnackBar(
-                            const SnackBar(
-                                content: Text('Зарын нэрээ оруулна уу')),
-                          );
-                          return;
-                        }
-                        if (img == null) {
-                          ScaffoldMessenger.of(ctx).showSnackBar(
-                            const SnackBar(
-                                content: Text('Зарын зургийг сонгоно уу')),
-                          );
-                          return;
-                        }
-
-                        setM(() => saving = true);
-                        try {
-                          await app.createListing(
-                            title: titleController.text.trim(),
-                            description: descController.text.trim(),
-                            price: priceController.text.trim(),
-                            kind: selectedKind,
-                            category: selectedCategory,
-                            image: img!,
-                          );
-                          if (ctx.mounted) Navigator.pop(ctx);
-                        } on Exception catch (error) {
-                          if (ctx.mounted) {
-                            ScaffoldMessenger.of(ctx).showSnackBar(
-                              SnackBar(content: Text(error.toString())),
-                            );
-                          }
-                        } finally {
-                          if (ctx.mounted) setM(() => saving = false);
-                        }
-                      },
+                onPressed: () async {
+                  if (titleController.text.trim().isEmpty || app.me == null) {
+                    return;
+                  }
+                  try {
+                    setM(() => saving = true);
+                    final created = await app.createListing(
+                      title: titleController.text.trim(),
+                      description: descController.text.trim(),
+                      price: priceController.text,
+                      kind: selectedKind,
+                      category: selectedCategory,
+                      image: img ?? Uint8List(0),
+                    );
+                    created.img = img;
+                    created.category = selectedCategory;
+                    if (ctx.mounted) Navigator.pop(ctx);
+                  } catch (e) {
+                    setM(() => saving = false);
+                    if (ctx.mounted) {
+                      ScaffoldMessenger.of(ctx).showSnackBar(
+                        SnackBar(content: Text('Алдаа: $e')),
+                      );
+                    }
+                  }
+                },
                 child: saving
                     ? const SizedBox(
                         height: 20,

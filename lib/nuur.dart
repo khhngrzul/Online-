@@ -692,169 +692,320 @@ void addPostSheet(BuildContext context) {
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
+    barrierColor: kInk.withAlpha(120),
+    useSafeArea: true,
+    constraints: BoxConstraints(
+      maxWidth: 560,
+      maxHeight: MediaQuery.of(context).size.height * .92,
+    ),
     builder: (ctx) => StatefulBuilder(
       builder: (ctx, setM) => Container(
-        constraints:
-            BoxConstraints(maxHeight: MediaQuery.of(ctx).size.height * 0.82),
-        padding: EdgeInsets.fromLTRB(
-            20, 12, 20, MediaQuery.of(ctx).viewInsets.bottom + 20),
-        decoration: const BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.of(ctx).size.height * .92,
         ),
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Center(
-                child: Container(
-                  width: 42,
-                  height: 4,
-                  margin: const EdgeInsets.only(bottom: 14),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFD9C5CA),
-                    borderRadius: BorderRadius.circular(99),
-                  ),
-                ),
-              ),
-              Row(
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(28),
+          boxShadow: [
+            BoxShadow(
+              color: kInk.withAlpha(35),
+              blurRadius: 28,
+              offset: const Offset(0, 12),
+            ),
+          ],
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.fromLTRB(22, 20, 14, 18),
+              decoration: gradient,
+              child: Row(
                 children: [
+                  Container(
+                    width: 46,
+                    height: 46,
+                    decoration: BoxDecoration(
+                      color: Colors.white.withAlpha(35),
+                      borderRadius: BorderRadius.circular(15),
+                    ),
+                    child: const Icon(
+                      Icons.edit_note_rounded,
+                      color: Colors.white,
+                      size: 28,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
                   const Expanded(
-                    child: Text(
-                      'Шинэ нийтлэл',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                          fontSize: 20,
-                          fontWeight: FontWeight.w800,
-                          color: kInk),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Шинэ нийтлэл',
+                          style: TextStyle(
+                            fontSize: 19,
+                            fontWeight: FontWeight.w800,
+                            color: Colors.white,
+                          ),
+                        ),
+                        SizedBox(height: 3),
+                        Text(
+                          'Санаа, мэдээллээ оюутнуудтай хуваалцаарай',
+                          style: TextStyle(
+                            fontSize: 11,
+                            color: Colors.white70,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                   IconButton(
                     onPressed: () => Navigator.pop(ctx),
-                    icon: const Icon(Icons.close),
-                    color: Colors.black38,
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              const Text(
-                'Ангилал',
-                style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                    color: Colors.black54),
-              ),
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  for (final item in [
-                    'Шалгалт',
-                    'Материал',
-                    'Асуулт',
-                    'Чөлөө',
-                    'Бусад',
-                  ])
-                    ChoiceChip(
-                      label: Text(item),
-                      selected: category == item,
-                      selectedColor: kPri,
-                      labelStyle: TextStyle(
-                        color: category == item ? Colors.white : kInk,
-                        fontWeight: FontWeight.w700,
-                      ),
-                      onSelected: (_) => setM(() => category = item),
+                    tooltip: 'Хаах',
+                    style: IconButton.styleFrom(
+                      backgroundColor: Colors.white.withAlpha(25),
+                      foregroundColor: Colors.white,
                     ),
+                    icon: const Icon(Icons.close_rounded, size: 20),
+                  ),
                 ],
               ),
-              const SizedBox(height: 12),
-              GestureDetector(
-                onTap: () async {
-                  final b = await pickImage();
-                  if (b != null) {
-                    setM(() => img = b);
-                  }
-                },
-                child: Container(
-                  height: img == null ? 150 : 180,
-                  width: double.infinity,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFF9F9FB),
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: kPri.withAlpha(100), width: 1.2),
-                  ),
-                  clipBehavior: Clip.antiAlias,
-                  child: img != null
-                      ? Stack(
-                          fit: StackFit.expand,
-                          children: [
-                            Image.memory(img!, fit: BoxFit.cover),
-                            Positioned(
-                              right: 8,
-                              top: 8,
-                              child: Container(
-                                padding: const EdgeInsets.all(8),
-                                decoration: const BoxDecoration(
-                                  color: Colors.white,
-                                  shape: BoxShape.circle,
-                                ),
-                                child: const Icon(Icons.edit_outlined,
-                                    size: 18, color: kPri),
-                              ),
+            ),
+            Flexible(
+              child: SingleChildScrollView(
+                padding: EdgeInsets.fromLTRB(
+                  22,
+                  18,
+                  22,
+                  MediaQuery.of(ctx).viewInsets.bottom + 22,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        avatar(app.me, r: 17),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            app.me?.name ?? 'Оюутан',
+                            style: const TextStyle(
+                              color: kInk,
+                              fontWeight: FontWeight.w700,
+                              fontSize: 13,
                             ),
-                          ],
-                        )
-                      : const Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(Icons.add_photo_alternate_outlined,
-                                size: 34, color: kPri),
-                            SizedBox(height: 8),
-                            Text(
-                              'Зураг оруулах',
-                              style: TextStyle(
-                                  color: kPri, fontWeight: FontWeight.w700),
-                            ),
-                          ],
+                          ),
                         ),
+                        const Icon(Icons.public_rounded, color: kPri, size: 17),
+                        const SizedBox(width: 5),
+                        const Text(
+                          'Оюутнуудад',
+                          style: TextStyle(
+                            color: kPri,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 18),
+                    Row(
+                      children: [
+                        const Expanded(
+                          child: Text(
+                            'Ангилал сонгох',
+                            style: TextStyle(
+                              color: kInk,
+                              fontSize: 13,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ),
+                        Text(
+                          category,
+                          style: const TextStyle(
+                            color: kPri,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 4,
+                      children: [
+                        for (final item in [
+                          'Шалгалт',
+                          'Материал',
+                          'Асуулт',
+                          'Чөлөө',
+                          'Бусад',
+                        ])
+                          ChoiceChip(
+                            label: Text(item),
+                            selected: category == item,
+                            showCheckmark: false,
+                            selectedColor: kPri,
+                            backgroundColor: const Color(0xFFFFF5F7),
+                            side: BorderSide(
+                              color:
+                                  category == item ? kPri : kPri.withAlpha(35),
+                            ),
+                            labelStyle: TextStyle(
+                              color: category == item ? Colors.white : kInk,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                            ),
+                            onSelected: (_) => setM(() => category = item),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 14),
+                    TextField(
+                      controller: text,
+                      minLines: 4,
+                      maxLines: 6,
+                      onChanged: (_) => setM(() {}),
+                      decoration: InputDecoration(
+                        hintText: 'Юу хуваалцах гэж байгаагаа бичээрэй...',
+                        hintStyle: const TextStyle(
+                          color: Color(0xFF9A8790),
+                          fontSize: 13,
+                        ),
+                        filled: true,
+                        fillColor: const Color(0xFFFFF9FA),
+                        contentPadding: const EdgeInsets.all(16),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(17),
+                          borderSide: BorderSide(color: kPri.withAlpha(32)),
+                        ),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(17),
+                          borderSide: BorderSide(color: kPri.withAlpha(32)),
+                        ),
+                        focusedBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(17),
+                          borderSide: const BorderSide(color: kPri, width: 1.4),
+                        ),
+                        counterText: '${text.text.length} тэмдэгт',
+                        counterStyle: const TextStyle(
+                          color: Colors.black38,
+                          fontSize: 10,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    InkWell(
+                      onTap: () async {
+                        final b = await pickImage();
+                        if (b != null) setM(() => img = b);
+                      },
+                      borderRadius: BorderRadius.circular(16),
+                      child: Container(
+                        height: img == null ? 72 : 150,
+                        width: double.infinity,
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFFFF5F7),
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(color: kPri.withAlpha(38)),
+                        ),
+                        clipBehavior: Clip.antiAlias,
+                        child: img == null
+                            ? const Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Icon(Icons.add_photo_alternate_outlined,
+                                      size: 23, color: kPri),
+                                  SizedBox(width: 9),
+                                  Column(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        'Зураг нэмэх',
+                                        style: TextStyle(
+                                          color: kPri,
+                                          fontWeight: FontWeight.w800,
+                                          fontSize: 12,
+                                        ),
+                                      ),
+                                      SizedBox(height: 2),
+                                      Text(
+                                        'Зурагтай нийтлэл илүү анхаарал татна',
+                                        style: TextStyle(
+                                          color: Colors.black54,
+                                          fontSize: 10,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ],
+                              )
+                            : Stack(
+                                fit: StackFit.expand,
+                                children: [
+                                  Image.memory(img!, fit: BoxFit.cover),
+                                  Positioned(
+                                    top: 8,
+                                    right: 8,
+                                    child: IconButton(
+                                      onPressed: () => setM(() => img = null),
+                                      tooltip: 'Зургийг устгах',
+                                      style: IconButton.styleFrom(
+                                        backgroundColor: Colors.white,
+                                        foregroundColor: kPri,
+                                      ),
+                                      icon: const Icon(
+                                          Icons.delete_outline_rounded),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                      ),
+                    ),
+                    const SizedBox(height: 18),
+                    SizedBox(
+                      width: double.infinity,
+                      child: FilledButton.icon(
+                        style: FilledButton.styleFrom(
+                          minimumSize: const Size.fromHeight(50),
+                          backgroundColor: kPri,
+                          foregroundColor: Colors.white,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(16),
+                          ),
+                          textStyle: const TextStyle(
+                            fontWeight: FontWeight.w800,
+                            fontSize: 14,
+                          ),
+                        ),
+                        onPressed: text.text.trim().isEmpty && img == null
+                            ? null
+                            : () {
+                                app.posts.insert(
+                                  0,
+                                  Post(app.me!, text.text.trim(), img, null,
+                                      category),
+                                );
+                                app.change();
+                                Navigator.pop(ctx);
+                              },
+                        icon: const Icon(Icons.send_rounded, size: 17),
+                        label: const Text('Нийтлэх'),
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: text,
-                maxLines: 5,
-                decoration: InputDecoration(
-                  hintText: 'Нийтлэлийн агуулга...',
-                  filled: true,
-                  fillColor: const Color(0xFFF9F9FB),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(14),
-                    borderSide: BorderSide.none,
-                  ),
-                ),
-              ),
-              const SizedBox(height: 14),
-              FilledButton(
-                style: FilledButton.styleFrom(
-                  minimumSize: const Size.fromHeight(48),
-                  backgroundColor: kAcc,
-                ),
-                onPressed: () {
-                  final value = text.text.trim();
-                  if (value.isEmpty && img == null) return;
-                  app.posts
-                      .insert(0, Post(app.me!, value, img, null, category));
-                  app.change();
-                  Navigator.pop(ctx);
-                },
-                child: const Text('Нийтлэх'),
-              ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     ),
-  );
+  ).whenComplete(text.dispose);
 }

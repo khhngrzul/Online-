@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:lottie/lottie.dart';
+import 'api_service.dart';
 import 'models.dart';
 import 'register.dart';
 import 'forget_password.dart';
@@ -15,6 +16,7 @@ class _SchoolLoginScreenState extends State<SchoolLoginScreen>
     with TickerProviderStateMixin {
   bool rememberMe = false;
   bool obscurePassword = true;
+  bool isLoading = false;
   final codeController = TextEditingController();
   final passwordController = TextEditingController();
   String? loginError;
@@ -37,20 +39,30 @@ class _SchoolLoginScreenState extends State<SchoolLoginScreen>
     _lottieController = AnimationController(vsync: this);
   }
 
-  void _submitLogin() {
+  Future<void> _submitLogin() async {
     final code = codeController.text.trim().toUpperCase();
     final password = passwordController.text;
-    setState(() {
-      loginError = code.isEmpty || password.isEmpty
-          ? 'Оюутны код болон нууц үгээ оруулна уу'
-          : app.login(code, password);
-    });
-  }
+    if (code.isEmpty || password.isEmpty) {
+      setState(() => loginError = 'Оюутны код болон нууц үгээ оруулна уу');
+      return;
+    }
+    if (isLoading) return;
 
-  void _loginAsDemo() {
-    codeController.text = 'B240101001';
-    passwordController.text = '1234';
-    _submitLogin();
+    setState(() {
+      isLoading = true;
+      loginError = null;
+    });
+    try {
+      await app.login(code, password);
+    } on ApiException catch (error) {
+      if (mounted) setState(() => loginError = error.message);
+    } on Exception catch (error) {
+      if (mounted) {
+        setState(() => loginError = 'Сервертэй холбогдож чадсангүй: $error');
+      }
+    } finally {
+      if (mounted) setState(() => isLoading = false);
+    }
   }
 
   @override
@@ -292,27 +304,28 @@ class _SchoolLoginScreenState extends State<SchoolLoginScreen>
                                   borderRadius: BorderRadius.circular(30),
                                 ),
                               ),
-                              onPressed: _submitLogin,
-                              child: const Text(
-                                'НЭВТРЭХ',
-                                style: TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.bold,
-                                  letterSpacing: 1.5,
-                                ),
-                              ),
+                              onPressed: isLoading ? null : _submitLogin,
+                              child: isLoading
+                                  ? const SizedBox(
+                                      width: 22,
+                                      height: 22,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                        color: Colors.white,
+                                      ),
+                                    )
+                                  : const Text(
+                                      'НЭВТРЭХ',
+                                      style: TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 16,
+                                        fontWeight: FontWeight.bold,
+                                        letterSpacing: 1.5,
+                                      ),
+                                    ),
                             ),
                           ),
                           const SizedBox(height: 10),
-                          SizedBox(
-                            width: double.infinity,
-                            child: TextButton.icon(
-                              onPressed: _loginAsDemo,
-                              icon: const Icon(Icons.science_outlined),
-                              label: const Text('Демо эрхээр нэвтрэх'),
-                            ),
-                          ),
                         ],
                       ),
                     ),
@@ -367,7 +380,7 @@ class _SchoolLoginScreenState extends State<SchoolLoginScreen>
           Expanded(
             child: GestureDetector(
               onTap: () {
-                Navigator.pushReplacement(
+                Navigator.push(
                   context,
                   PageRouteBuilder(
                     pageBuilder: (_, __, ___) => const SchoolRegisterScreen(),

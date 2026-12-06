@@ -18,6 +18,8 @@ class ApiService {
   );
   static const _timeout = Duration(seconds: 20);
   final http.Client _client;
+  String? _accessToken;
+  String? _refreshToken;
 
   ApiService({http.Client? client}) : _client = client ?? http.Client();
 
@@ -34,9 +36,123 @@ class ApiService {
     return Uri.parse(base).resolve('$path/').replace(queryParameters: query);
   }
 
+  Map<String, String> get _headers => {
+        'Accept': 'application/json',
+        'Content-Type': 'application/json',
+        if (_accessToken != null) 'Authorization': 'Bearer $_accessToken',
+      };
+
+  Future<void> registerStudent({
+    required String lastName,
+    required String firstName,
+    required String studentCode,
+    required String phoneNumber,
+    required String email,
+    required String password,
+    required String course,
+    required String department,
+  }) async {
+    final response = await _client
+        .post(
+          _endpoint('auth/register'),
+          headers: _headers,
+          body: jsonEncode({
+            'last_name': lastName,
+            'first_name': firstName,
+            'student_code': studentCode,
+            'phone_number': phoneNumber,
+            'email': email,
+            'password': password,
+            'course': course,
+            'department': department,
+          }),
+        )
+        .timeout(_timeout);
+    _decodeResponse(response);
+  }
+
+  Future<Map<String, dynamic>> login({
+    required String studentCode,
+    required String password,
+  }) async {
+    final tokenResponse = await _client
+        .post(
+          _endpoint('auth/login'),
+          headers: _headers,
+          body: jsonEncode({
+            'username': studentCode,
+            'password': password,
+          }),
+        )
+        .timeout(_timeout);
+    final tokens = _decodeResponse(tokenResponse);
+    if (tokens is! Map<String, dynamic> ||
+        tokens['access'] is! String ||
+        tokens['refresh'] is! String) {
+      throw const ApiException('Серверээс нэвтрэх токен буруу ирлээ.');
+    }
+
+    _accessToken = tokens['access'] as String;
+    _refreshToken = tokens['refresh'] as String;
+    var profileResponse = await _client
+        .get(
+          _endpoint('auth/me'),
+          headers: _headers,
+        )
+        .timeout(_timeout);
+
+    if (profileResponse.statusCode == 401 && await _refreshAccessToken()) {
+      profileResponse = await _client
+          .get(
+            _endpoint('auth/me'),
+            headers: _headers,
+          )
+          .timeout(_timeout);
+    }
+
+    final profile = _decodeResponse(profileResponse);
+    if (profile is! Map<String, dynamic>) {
+      throw const ApiException('Хэрэглэгчийн мэдээллийн формат буруу байна.');
+    }
+    return profile;
+  }
+
+  Future<bool> _refreshAccessToken() async {
+    final refreshToken = _refreshToken;
+    if (refreshToken == null) return false;
+
+    final response = await _client
+        .post(
+          _endpoint('auth/token/refresh'),
+          headers: const {
+            'Accept': 'application/json',
+            'Content-Type': 'application/json',
+          },
+          body: jsonEncode({'refresh': refreshToken}),
+        )
+        .timeout(_timeout);
+    if (response.statusCode != 200) return false;
+
+    final tokens = _decodeResponse(response);
+    if (tokens is! Map<String, dynamic> || tokens['access'] is! String) {
+      throw const ApiException('Серверээс шинэ токен буруу ирлээ.');
+    }
+    _accessToken = tokens['access'] as String;
+    if (tokens['refresh'] is String) {
+      _refreshToken = tokens['refresh'] as String;
+    }
+    return true;
+  }
+
+  void clearSession() {
+    _accessToken = null;
+    _refreshToken = null;
+  }
+
   Future<List<Map<String, dynamic>>> fetchCategories() async {
-    final response =
-        await _client.get(_endpoint('categories')).timeout(_timeout);
+    final response = await _client
+        .get(_endpoint('categories'))
+        .timeout(_timeout);
     final data = _decodeResponse(response);
     if (data is! List) {
       throw const ApiException('Ангиллын өгөгдөл буруу форматтай байна.');
@@ -45,7 +161,8 @@ class ApiService {
   }
 
   Future<List<Map<String, dynamic>>> fetchItems() async {
-    final response = await _client.get(_endpoint('items')).timeout(_timeout);
+    final response =
+        await _client.get(_endpoint('items')).timeout(_timeout);
     final data = _decodeResponse(response);
     final results = data is List
         ? data
@@ -92,8 +209,9 @@ class ApiService {
   }
 
   Future<void> deleteItem(int id) async {
-    final response =
-        await _client.delete(_endpoint('items/$id')).timeout(_timeout);
+    final response = await _client
+        .delete(_endpoint('items/$id'))
+        .timeout(_timeout);
     if (response.statusCode < 200 || response.statusCode >= 300) {
       _decodeResponse(response);
     }

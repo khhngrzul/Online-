@@ -1,5 +1,6 @@
 
 from rest_framework import viewsets
+from rest_framework.permissions import AllowAny
 from django.db.models import Q
 
 from .models import Item, Category
@@ -7,6 +8,7 @@ from .serializers import ItemSerializer, CategorySerializer
 
 
 class ItemViewSet(viewsets.ModelViewSet):
+    permission_classes = [AllowAny]
     queryset = Item.objects.all().order_by('-created_at')
     serializer_class = ItemSerializer
 
@@ -59,5 +61,6 @@ class ItemViewSet(viewsets.ModelViewSet):
 
 
 class CategoryViewSet(viewsets.ModelViewSet):
+    permission_classes = [AllowAny]
     queryset = Category.objects.all()
     serializer_class = CategorySerializer

@@ -8,21 +8,48 @@
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:campus_hub/main.dart';
+import 'package:campus_hub/models.dart';
 import 'package:campus_hub/nevtreh.dart';
+import 'package:campus_hub/register.dart';
 
 void main() {
-  testWidgets('Demo login opens the app', (WidgetTester tester) async {
+  testWidgets('Login screen requires backend credentials',
+      (WidgetTester tester) async {
     await tester.pumpWidget(const CampusApp());
 
     expect(find.byType(SchoolLoginScreen), findsOneWidget);
     expect(find.text('Оюутны код'), findsOneWidget);
+    expect(find.text('Демо эрхээр нэвтрэх'), findsNothing);
+  });
 
-    final demoLoginButton = find.text('Демо эрхээр нэвтрэх');
-    await tester.ensureVisible(demoLoginButton);
-    await tester.pumpAndSettle();
-    await tester.tap(demoLoginButton);
+  testWidgets('Registration screen can be opened from login', (tester) async {
+    await tester.pumpWidget(const CampusApp());
+    await tester.tap(find.text('Бүртгүүлэх').first);
     await tester.pumpAndSettle();
 
+    expect(find.byType(SchoolRegisterScreen), findsOneWidget);
+    expect(find.text('Утасны дугаар'), findsOneWidget);
+    expect(find.text('БҮРТГҮҮЛЭХ'), findsOneWidget);
+  });
+
+  testWidgets('Successful login after registration opens the home shell',
+      (tester) async {
+    addTearDown(app.logout);
+    await tester.pumpWidget(const CampusApp());
+
+    await tester.tap(find.text('Бүртгүүлэх').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Нэвтрэх').first);
+    await tester.pumpAndSettle();
+
+    expect(find.byType(SchoolLoginScreen), findsOneWidget);
+
+    app.me = User('Тест', 'STU24001', '', 'Програм хангамж', 1);
+    app.change();
+    await tester.pumpAndSettle();
+
+    expect(find.byType(SchoolLoginScreen), findsNothing);
     expect(find.byType(Shell), findsOneWidget);
+    expect(find.text('Сайн уу, Тест! ☀️'), findsOneWidget);
   });
 }

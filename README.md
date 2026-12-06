@@ -11,11 +11,10 @@ Flutter болон Python суулгасан байна.
    cd backend
    python -m pip install -r requirements.txt
    python manage.py migrate
-   python manage.py createsuperuser
    $env:DEBUG = "true"
    python manage.py runserver 0.0.0.0:8000
    ```
-   `createsuperuser`-ийн username, email, password-оо өөрөө тохируулна. `$env:DEBUG = "true"`-г сервер асаадаг яг тэр terminal дээр runserver-ээс өмнө ажиллуулна.
+   `$env:DEBUG = "true"`-г сервер асаадаг яг тэр terminal дээр runserver-ээс өмнө ажиллуулна. Шинэ оюутны эрхийг аппын **Бүртгүүлэх** хэсгээс үүсгэнэ.
 2. Өөр terminal дээр Flutter-ийг асаана:
    ```powershell
    flutter pub get
@@ -25,8 +24,6 @@ Flutter болон Python суулгасан байна.
 3. Өөр компьютер/утаснаас холбохдоо Flutter-ийг `--dart-define=API_BASE_URL=http://<backend-ийн-LAN-IP>:8000/api`-тай ажиллуулж, Django-ийн `ALLOWED_HOSTS` орчинд backend-ийн IP-г нэмнэ.
 4. iOS: `ios/Runner/Info.plist` дотор `NSPhotoLibraryUsageDescription` байна.
 
-Демо нэвтрэх: код `B240101001`, нууц үг `1234`.
-
 ## Өгөгдөл ба API
 
 Зарын жагсаалт, ангилал, зурагтай зар нэмэх/устгах үйлдэл Django API-тай холбогдоно:
@@ -34,8 +31,12 @@ Flutter болон Python суулгасан байна.
 - `GET/POST /api/items/`
 - `DELETE /api/items/<id>/`
 - `GET /api/categories/`
+- `POST /api/auth/register/`
+- `POST /api/auth/login/` — JWT access/refresh токен буцаана
+- `POST /api/auth/token/refresh/`
+- `GET /api/auth/me/` — `Authorization: Bearer <access>` шаардлагатай
 
-Backend анх ажиллахад migration нь ангилал болон жишээ зар үүсгэнэ. Нэвтрэх эрх, чат, самбарын нийтлэл, таалагдсан зар одоогоор Flutter-ийн local state-д хэвээр; эдгээр нь backend-д синк хийгдээгүй.
+Backend анх ажиллахад migration нь ангилал болон жишээ зар үүсгэнэ. Бүртгүүлэхдээ оюутны код, нэр, утас, и-мэйл, курс, тэнхим болон 8-аас дээш тэмдэгттэй нууц үг оруулна. Самбарын нийтлэл, чат, таалагдсан зар одоогоор Flutter-ийн local state-д хэвээр; эдгээр нь backend-д синк хийгдээгүй.
 
 ## Бүтэц
 ```

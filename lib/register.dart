@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:lottie/lottie.dart';
-import 'nevtreh.dart';
+import 'api_service.dart';
+import 'models.dart';
 
 class SchoolRegisterScreen extends StatefulWidget {
   const SchoolRegisterScreen({super.key});
@@ -14,6 +15,7 @@ class _SchoolRegisterScreenState extends State<SchoolRegisterScreen>
   bool agreeToTerms = false;
   bool obscurePassword = true;
   bool obscureConfirmPassword = true;
+  bool isLoading = false;
 
   String? selectedCourse;
   final List<String> courseOptions = [
@@ -34,6 +36,14 @@ class _SchoolRegisterScreenState extends State<SchoolRegisterScreen>
   ];
 
   final TextEditingController _customDepartmentController =
+      TextEditingController();
+  final TextEditingController _lastNameController = TextEditingController();
+  final TextEditingController _firstNameController = TextEditingController();
+  final TextEditingController _studentCodeController = TextEditingController();
+  final TextEditingController _phoneController = TextEditingController();
+  final TextEditingController _emailController = TextEditingController();
+  final TextEditingController _passwordController = TextEditingController();
+  final TextEditingController _confirmPasswordController =
       TextEditingController();
   late final AnimationController _lottieController;
 
@@ -57,7 +67,80 @@ class _SchoolRegisterScreenState extends State<SchoolRegisterScreen>
   void dispose() {
     _lottieController.dispose();
     _customDepartmentController.dispose();
+    _lastNameController.dispose();
+    _firstNameController.dispose();
+    _studentCodeController.dispose();
+    _phoneController.dispose();
+    _emailController.dispose();
+    _passwordController.dispose();
+    _confirmPasswordController.dispose();
     super.dispose();
+  }
+
+  void _showMessage(String message) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  Future<void> _submitRegistration() async {
+    final lastName = _lastNameController.text.trim();
+    final firstName = _firstNameController.text.trim();
+    final studentCode = _studentCodeController.text.trim();
+    final phoneNumber = _phoneController.text.trim();
+    final email = _emailController.text.trim();
+    final password = _passwordController.text;
+    final department = selectedDepartment == 'Бусад'
+        ? _customDepartmentController.text.trim()
+        : selectedDepartment ?? '';
+
+    if (lastName.isEmpty ||
+        firstName.isEmpty ||
+        studentCode.isEmpty ||
+        phoneNumber.isEmpty ||
+        email.isEmpty ||
+        password.isEmpty ||
+        selectedCourse == null ||
+        department.isEmpty) {
+      _showMessage('Бүх талбарыг бөглөнө үү');
+      return;
+    }
+    if (password.length < 8) {
+      _showMessage('Нууц үг хамгийн багадаа 8 тэмдэгт байна');
+      return;
+    }
+    if (password != _confirmPasswordController.text) {
+      _showMessage('Нууц үг таарахгүй байна');
+      return;
+    }
+    if (!agreeToTerms) {
+      _showMessage('Үйлчилгээний нөхцөлийг зөвшөөрнө үү');
+      return;
+    }
+    if (isLoading) return;
+
+    setState(() => isLoading = true);
+    try {
+      await app.registerStudent(
+        lastName: lastName,
+        firstName: firstName,
+        studentCode: studentCode,
+        phoneNumber: phoneNumber,
+        email: email,
+        password: password,
+        course: selectedCourse!,
+        department: department,
+      );
+      if (!mounted) return;
+      _showMessage('Амжилттай бүртгэгдлээ. Одоо нэвтэрнэ үү.');
+      Navigator.pop(context);
+    } on ApiException catch (error) {
+      if (mounted) _showMessage(error.message);
+    } on Exception catch (error) {
+      if (mounted) _showMessage('Сервертэй холбогдож чадсангүй: $error');
+    } finally {
+      if (mounted) setState(() => isLoading = false);
+    }
   }
 
   @override
@@ -161,7 +244,8 @@ class _SchoolRegisterScreenState extends State<SchoolRegisterScreen>
                                   const SizedBox(height: 4),
                                   _buildTextField(
                                       hintText: 'Овог',
-                                      icon: Icons.person_outline_rounded),
+                                      icon: Icons.person_outline_rounded,
+                                      controller: _lastNameController),
                                 ],
                               ),
                             ),
@@ -174,7 +258,8 @@ class _SchoolRegisterScreenState extends State<SchoolRegisterScreen>
                                   const SizedBox(height: 4),
                                   _buildTextField(
                                       hintText: 'Нэр',
-                                      icon: Icons.person_outline_rounded),
+                                      icon: Icons.person_outline_rounded,
+                                      controller: _firstNameController),
                                 ],
                               ),
                             ),
@@ -187,7 +272,18 @@ class _SchoolRegisterScreenState extends State<SchoolRegisterScreen>
                         const SizedBox(height: 4),
                         _buildTextField(
                             hintText: 'Оюутны кодоо оруулна уу',
-                            icon: Icons.badge_outlined),
+                            icon: Icons.badge_outlined,
+                            controller: _studentCodeController),
+                        const SizedBox(height: 12),
+
+                        _buildLabel('Утасны дугаар'),
+                        const SizedBox(height: 4),
+                        _buildTextField(
+                          hintText: 'Утасны дугаараа оруулна уу',
+                          icon: Icons.phone_outlined,
+                          controller: _phoneController,
+                          keyboardType: TextInputType.phone,
+                        ),
                         const SizedBox(height: 12),
 
                         // 3. И-мэйл хаяг
@@ -196,6 +292,7 @@ class _SchoolRegisterScreenState extends State<SchoolRegisterScreen>
                         _buildTextField(
                           hintText: 'name@example.com',
                           icon: Icons.alternate_email_rounded,
+                          controller: _emailController,
                           keyboardType: TextInputType.emailAddress,
                         ),
                         const SizedBox(height: 12),
@@ -287,6 +384,7 @@ class _SchoolRegisterScreenState extends State<SchoolRegisterScreen>
                         _buildTextField(
                           hintText: 'Нууц үгээ оруулна уу',
                           icon: Icons.lock_outline_rounded,
+                          controller: _passwordController,
                           isPassword: true,
                           obscureText: obscurePassword,
                           onTogglePassword: () {
@@ -303,6 +401,7 @@ class _SchoolRegisterScreenState extends State<SchoolRegisterScreen>
                         _buildTextField(
                           hintText: 'Нууц үгээ дахин оруулна уу',
                           icon: Icons.lock_outline_rounded,
+                          controller: _confirmPasswordController,
                           isPassword: true,
                           obscureText: obscureConfirmPassword,
                           onTogglePassword: () {
@@ -332,6 +431,15 @@ class _SchoolRegisterScreenState extends State<SchoolRegisterScreen>
                               ),
                             ),
                             const SizedBox(width: 8),
+                            const Expanded(
+                              child: Text(
+                                'Үйлчилгээний нөхцөлийг зөвшөөрч байна',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: darkText,
+                                ),
+                              ),
+                            ),
                           ],
                         ),
                         const SizedBox(height: 18),
@@ -359,16 +467,25 @@ class _SchoolRegisterScreenState extends State<SchoolRegisterScreen>
                               shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(30)),
                             ),
-                            onPressed: () {},
-                            child: const Text(
-                              'БҮРТГҮҮЛЭХ',
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontSize: 15,
-                                fontWeight: FontWeight.bold,
-                                letterSpacing: 1.5,
-                              ),
-                            ),
+                            onPressed: isLoading ? null : _submitRegistration,
+                            child: isLoading
+                                ? const SizedBox(
+                                    width: 22,
+                                    height: 22,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                      color: Colors.white,
+                                    ),
+                                  )
+                                : const Text(
+                                    'БҮРТГҮҮЛЭХ',
+                                    style: TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 15,
+                                      fontWeight: FontWeight.bold,
+                                      letterSpacing: 1.5,
+                                    ),
+                                  ),
                           ),
                         ),
                         const SizedBox(height: 10),
@@ -398,13 +515,7 @@ class _SchoolRegisterScreenState extends State<SchoolRegisterScreen>
           Expanded(
             child: GestureDetector(
               onTap: () {
-                Navigator.pushReplacement(
-                  context,
-                  PageRouteBuilder(
-                    pageBuilder: (_, __, ___) => const SchoolLoginScreen(),
-                    transitionDuration: Duration.zero,
-                  ),
-                );
+                Navigator.pop(context);
               },
               child: Container(
                 alignment: Alignment.center,
@@ -459,6 +570,7 @@ class _SchoolRegisterScreenState extends State<SchoolRegisterScreen>
   Widget _buildTextField({
     required String hintText,
     required IconData icon,
+    TextEditingController? controller,
     bool isPassword = false,
     bool obscureText = false,
     VoidCallback? onTogglePassword,
@@ -471,6 +583,7 @@ class _SchoolRegisterScreenState extends State<SchoolRegisterScreen>
         border: Border.all(color: inputBorderColor, width: 1.2),
       ),
       child: TextField(
+        controller: controller,
         obscureText: obscureText,
         keyboardType: keyboardType,
         style: const TextStyle(fontSize: 13, color: darkText),
