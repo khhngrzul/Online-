@@ -12,20 +12,28 @@ class ProfileTab extends StatelessWidget {
           final u = app.me!;
           final mine = app.items.where((i) => i.owner == u).toList();
           final saved = app.favs.where((i) => i.owner != u).toList();
+          final savedJobIndices = app.saved
+              .where((index) => index >= 0 && index < jobs.length)
+              .toList();
           var selectedTab = 'mine';
           Widget stat(String n, String l) => Expanded(
                   child: Column(children: [
-                Text(n,
-                    style: const TextStyle(
-                        fontSize: 22,
-                        fontWeight: FontWeight.w800,
-                        color: kDark)),
-                Text(l,
-                    style: const TextStyle(fontSize: 12, color: Colors.black54))
+                Text(
+                  n,
+                  style: TextStyle(
+                    fontSize: 22,
+                    fontWeight: FontWeight.w800,
+                    color: app.isDarkMode ? const Color(0xFFE0A0B2) : kDark,
+                  ),
+                ),
+                Text(
+                  l,
+                  style: TextStyle(fontSize: 12, color: appMutedTextColor),
+                )
               ]));
           Widget row(Item i, String sub) => ListTile(
                 leading: CircleAvatar(
-                  backgroundColor: kSoft,
+                  backgroundColor: appSoftColor,
                   backgroundImage: i.img != null
                       ? MemoryImage(i.img!)
                       : i.imageUrl != null
@@ -40,6 +48,39 @@ class ProfileTab extends StatelessWidget {
                 onTap: () => Navigator.push(
                     c, MaterialPageRoute(builder: (_) => ItemPage(i))),
               );
+          Widget savedJobRow(int index) {
+            final job = jobs[index];
+            return Container(
+              margin: const EdgeInsets.only(bottom: 8),
+              decoration: cardBox(),
+              child: ListTile(
+                contentPadding: const EdgeInsets.symmetric(horizontal: 14),
+                leading: CircleAvatar(
+                  backgroundColor: appSoftColor,
+                  child: Icon(Icons.work_outline_rounded, color: kPri),
+                ),
+                title: Text(
+                  job.title,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: appTextColor,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                subtitle: Text(
+                  '${job.company} · ${job.pay}',
+                  style: TextStyle(color: appMutedTextColor),
+                ),
+                trailing: Icon(
+                  Icons.favorite_rounded,
+                  color: app.isDarkMode ? const Color(0xFFE0A0B2) : kPri,
+                ),
+              ),
+            );
+          }
+
           return StatefulBuilder(
               builder: (context, setProfileState) => ListView(
                     padding: EdgeInsets.zero,
@@ -56,8 +97,8 @@ class ProfileTab extends StatelessWidget {
                                 width: 42,
                                 height: 42,
                                 padding: const EdgeInsets.all(3),
-                                decoration: const BoxDecoration(
-                                    color: Colors.white,
+                                decoration: BoxDecoration(
+                                    color: appSurfaceColor,
                                     shape: BoxShape.circle),
                                 child: ClipOval(
                                   child: Image.network(
@@ -72,7 +113,7 @@ class ProfileTab extends StatelessWidget {
                             const SizedBox(height: 4),
                             CircleAvatar(
                                 radius: 42,
-                                backgroundColor: Colors.white,
+                                backgroundColor: appSurfaceColor,
                                 child: avatar(u, r: 38)),
                             const SizedBox(height: 10),
                             Text(u.name,
@@ -97,7 +138,8 @@ class ProfileTab extends StatelessWidget {
                         decoration: cardBox(),
                         child: Row(children: [
                           stat('${mine.length}', 'Миний зар'),
-                          stat('${app.favs.length}', 'Хадгалсан'),
+                          stat('${app.favs.length + app.saved.length}',
+                              'Хадгалсан'),
                           stat(
                               '${app.posts.where((p) => p.author == u).length}',
                               'Нийтлэл')
@@ -112,8 +154,14 @@ class ProfileTab extends StatelessWidget {
                           margin: const EdgeInsets.symmetric(horizontal: 16),
                           padding: const EdgeInsets.all(18),
                           decoration: BoxDecoration(
-                              gradient:
-                                  const LinearGradient(colors: [kDeep, kAcc]),
+                              gradient: LinearGradient(
+                                colors: app.isDarkMode
+                                    ? const [
+                                        Color(0xFF422331),
+                                        Color(0xFF824058),
+                                      ]
+                                    : const [kDeep, kAcc],
+                              ),
                               borderRadius: BorderRadius.circular(22)),
                           child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
@@ -134,6 +182,44 @@ class ProfileTab extends StatelessWidget {
                                         color: Color(0xFFFFD9E2),
                                         fontSize: 12)),
                               ]),
+                        ),
+                      ),
+                      Container(
+                        margin: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+                        decoration: cardBox(),
+                        child: Material(
+                          color: appSurfaceColor,
+                          borderRadius: BorderRadius.circular(22),
+                          child: SwitchListTile(
+                            key: const ValueKey('theme-toggle'),
+                            value: app.isDarkMode,
+                            onChanged: (_) => app.toggleTheme(),
+                            secondary: Container(
+                              width: 40,
+                              height: 40,
+                              decoration: BoxDecoration(
+                                color: appSoftColor,
+                                borderRadius: BorderRadius.circular(13),
+                              ),
+                              child: Icon(
+                                app.isDarkMode
+                                    ? Icons.dark_mode_rounded
+                                    : Icons.light_mode_rounded,
+                                color: appAccentColor,
+                              ),
+                            ),
+                            title: Text(
+                              'Бараан горим',
+                              style: TextStyle(
+                                color: appTextColor,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            subtitle: Text(
+                              'Дэлгэцийн өнгөний тохиргоо',
+                              style: TextStyle(color: appMutedTextColor),
+                            ),
+                          ),
                         ),
                       ),
                       Padding(
@@ -168,7 +254,9 @@ class ProfileTab extends StatelessWidget {
                                   child: FilledButton.icon(
                                     style: FilledButton.styleFrom(
                                       minimumSize: const Size.fromHeight(48),
-                                      backgroundColor: kInk,
+                                      backgroundColor: app.isDarkMode
+                                          ? const Color(0xFF8D435D)
+                                          : appTextColor,
                                       shape: RoundedRectangleBorder(
                                           borderRadius:
                                               BorderRadius.circular(14)),
@@ -184,7 +272,7 @@ class ProfileTab extends StatelessWidget {
                             Container(
                               padding: const EdgeInsets.all(4),
                               decoration: BoxDecoration(
-                                color: const Color(0xFFF2E9EC),
+                                color: appSoftColor,
                                 borderRadius: BorderRadius.circular(16),
                               ),
                               child: Row(
@@ -198,7 +286,7 @@ class ProfileTab extends StatelessWidget {
                                         alignment: Alignment.center,
                                         decoration: BoxDecoration(
                                           color: selectedTab == 'mine'
-                                              ? Colors.white
+                                              ? appSurfaceColor
                                               : Colors.transparent,
                                           borderRadius:
                                               BorderRadius.circular(12),
@@ -215,7 +303,7 @@ class ProfileTab extends StatelessWidget {
                                           style: TextStyle(
                                             color: selectedTab == 'mine'
                                                 ? kPri
-                                                : kInk,
+                                                : appTextColor,
                                             fontWeight: FontWeight.w700,
                                           ),
                                         ),
@@ -231,7 +319,7 @@ class ProfileTab extends StatelessWidget {
                                         alignment: Alignment.center,
                                         decoration: BoxDecoration(
                                           color: selectedTab == 'saved'
-                                              ? Colors.white
+                                              ? appSurfaceColor
                                               : Colors.transparent,
                                           borderRadius:
                                               BorderRadius.circular(12),
@@ -241,7 +329,7 @@ class ProfileTab extends StatelessWidget {
                                           style: TextStyle(
                                             color: selectedTab == 'saved'
                                                 ? kPri
-                                                : kInk,
+                                                : appTextColor,
                                             fontWeight: FontWeight.w700,
                                           ),
                                         ),
@@ -258,7 +346,7 @@ class ProfileTab extends StatelessWidget {
                                 padding:
                                     const EdgeInsets.fromLTRB(20, 36, 20, 28),
                                 decoration: BoxDecoration(
-                                  color: Colors.white,
+                                  color: appSurfaceColor,
                                   borderRadius: BorderRadius.circular(22),
                                   border: Border.all(
                                       color: kPri.withAlpha(70),
@@ -269,26 +357,28 @@ class ProfileTab extends StatelessWidget {
                                     Container(
                                       width: 58,
                                       height: 58,
-                                      decoration: const BoxDecoration(
-                                          color: kSoft, shape: BoxShape.circle),
+                                      decoration: BoxDecoration(
+                                          color: appSoftColor,
+                                          shape: BoxShape.circle),
                                       child: const Icon(
                                           Icons.storefront_outlined,
                                           color: kPri,
                                           size: 30),
                                     ),
                                     const SizedBox(height: 16),
-                                    const Text(
+                                    Text(
                                       'Одоогоор зар алга',
                                       style: TextStyle(
                                           fontSize: 18,
                                           fontWeight: FontWeight.w800,
-                                          color: kInk),
+                                          color: appTextColor),
                                     ),
                                     const SizedBox(height: 6),
-                                    const Text(
+                                    Text(
                                       'Хэрэглэхүй ном, хэрэглээний зүйлийг\nуюулж зар эхлүүлээрэй',
                                       textAlign: TextAlign.center,
-                                      style: TextStyle(color: Colors.black54),
+                                      style:
+                                          TextStyle(color: appMutedTextColor),
                                     ),
                                     const SizedBox(height: 16),
                                     FilledButton.icon(
@@ -309,7 +399,7 @@ class ProfileTab extends StatelessWidget {
                             if (selectedTab == 'mine')
                               for (final i in mine) row(i, i.price),
                             if (selectedTab == 'saved')
-                              if (saved.isEmpty)
+                              if (saved.isEmpty && savedJobIndices.isEmpty)
                                 const Center(
                                     child: Padding(
                                   padding: EdgeInsets.all(30),
@@ -318,6 +408,9 @@ class ProfileTab extends StatelessWidget {
                               else
                                 for (final i in saved)
                                   row(i, '${i.owner.name} · ${i.price}'),
+                            if (selectedTab == 'saved')
+                              for (final index in savedJobIndices)
+                                savedJobRow(index),
                           ],
                         ),
                       ),
@@ -343,8 +436,8 @@ void editProfile(BuildContext context) {
             BoxConstraints(maxHeight: MediaQuery.of(ctx).size.height * 0.72),
         padding: EdgeInsets.fromLTRB(
             20, 12, 20, MediaQuery.of(ctx).viewInsets.bottom + 20),
-        decoration: const BoxDecoration(
-          color: Colors.white,
+        decoration: BoxDecoration(
+          color: appSurfaceColor,
           borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
         ),
         child: SingleChildScrollView(
@@ -359,17 +452,19 @@ void editProfile(BuildContext context) {
             ),
             Row(
               children: [
-                const Expanded(
+                Expanded(
                   child: Text(
                     'Профайл засах',
                     style: TextStyle(
-                        fontSize: 20, fontWeight: FontWeight.w800, color: kInk),
+                        fontSize: 20,
+                        fontWeight: FontWeight.w800,
+                        color: appTextColor),
                   ),
                 ),
                 IconButton(
                   onPressed: () => Navigator.pop(ctx),
                   icon: const Icon(Icons.close),
-                  color: Colors.black38,
+                  color: appMutedTextColor,
                 ),
               ],
             ),
@@ -381,10 +476,10 @@ void editProfile(BuildContext context) {
             const SizedBox(height: 10),
             TextField(
                 controller: name,
-                decoration: const InputDecoration(
+                decoration: InputDecoration(
                     labelText: 'Оюутны нэр',
                     filled: true,
-                    fillColor: Color(0xFFF9F9FB),
+                    fillColor: appRaisedSurfaceColor,
                     border: OutlineInputBorder(
                         borderRadius: BorderRadius.all(Radius.circular(14)),
                         borderSide: BorderSide.none))),
@@ -392,10 +487,10 @@ void editProfile(BuildContext context) {
             TextField(
                 controller: bio,
                 maxLines: 2,
-                decoration: const InputDecoration(
+                decoration: InputDecoration(
                     labelText: 'Мэргэжил',
                     filled: true,
-                    fillColor: Color(0xFFF9F9FB),
+                    fillColor: appRaisedSurfaceColor,
                     border: OutlineInputBorder(
                         borderRadius: BorderRadius.all(Radius.circular(14)),
                         borderSide: BorderSide.none))),
@@ -410,7 +505,7 @@ void editProfile(BuildContext context) {
             FilledButton(
               style: FilledButton.styleFrom(
                   minimumSize: const Size.fromHeight(48),
-                  backgroundColor: kDark),
+                  backgroundColor: appAccentColor),
               onPressed: () {
                 u.name = name.text.trim().isEmpty ? u.name : name.text.trim();
                 u.bio = bio.text.trim();

@@ -6,7 +6,7 @@ import 'models.dart';
 Widget itemPic(Item it, double h, double emoji) => Container(
       height: h,
       width: double.infinity,
-      color: kSoft,
+      color: appSoftColor,
       alignment: Alignment.center,
       child: it.img != null
           ? Image.memory(it.img!,
@@ -134,20 +134,20 @@ class _MarketTabState extends State<MarketTab> {
                     FilterChip(
                         label: const Text('Бүгд'),
                         selected: filter == null,
-                        selectedColor: kPri,
+                        selectedColor: appAccentColor,
                         checkmarkColor: Colors.white,
                         labelStyle: TextStyle(
-                            color: filter == null ? Colors.white : kInk,
+                            color: filter == null ? Colors.white : appTextColor,
                             fontWeight: FontWeight.w700),
                         onSelected: (_) => setState(() => filter = null)),
                     for (final k in Kind.values)
                       FilterChip(
                           label: Text(k.label),
                           selected: filter == k,
-                          selectedColor: kPri,
+                          selectedColor: appAccentColor,
                           checkmarkColor: Colors.white,
                           labelStyle: TextStyle(
-                              color: filter == k ? Colors.white : kInk,
+                              color: filter == k ? Colors.white : appTextColor,
                               fontWeight: FontWeight.w700),
                           onSelected: (_) => setState(() => filter = k)),
                   ]),
@@ -252,7 +252,7 @@ Widget itemCard(BuildContext c, Item it) => InkWell(
                     padding:
                         const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
                     decoration: BoxDecoration(
-                        color: Colors.white,
+                        color: appSurfaceColor,
                         borderRadius: BorderRadius.circular(99)),
                     child: Text(it.kind.label,
                         style: TextStyle(
@@ -260,11 +260,10 @@ Widget itemCard(BuildContext c, Item it) => InkWell(
                             fontWeight: FontWeight.w700,
                             color: it.kind.color)))),
             if (app.favs.contains(it))
-              const Positioned(
+              Positioned(
                   right: 8,
                   top: 8,
-                  child:
-                      Icon(Icons.favorite, color: Colors.redAccent, size: 20)),
+                  child: Icon(Icons.favorite, color: appAccentColor, size: 20)),
           ]),
           Expanded(
             child: Padding(
@@ -283,16 +282,16 @@ Widget itemCard(BuildContext c, Item it) => InkWell(
                         padding: const EdgeInsets.symmetric(
                             horizontal: 7, vertical: 3),
                         decoration: BoxDecoration(
-                          color: kSoft,
+                          color: appSoftColor,
                           borderRadius: BorderRadius.circular(99),
                         ),
                         child: Text(
                           it.category.label,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
+                          style: TextStyle(
                               fontSize: 9,
-                              color: kInk,
+                              color: appTextColor,
                               fontWeight: FontWeight.w700),
                         ),
                       ),
@@ -301,14 +300,15 @@ Widget itemCard(BuildContext c, Item it) => InkWell(
                     Text('👤 ${it.owner.name}',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                            fontSize: 11, color: Colors.black54)),
+                        style:
+                            TextStyle(fontSize: 11, color: appMutedTextColor)),
                     const SizedBox(height: 4),
                     Text(it.price,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                            color: kDark, fontWeight: FontWeight.w800)),
+                        style: TextStyle(
+                            color: appAccentColor,
+                            fontWeight: FontWeight.w800)),
                   ]),
             ),
           ),
@@ -329,7 +329,7 @@ class ItemPage extends StatelessWidget {
               if (!mine)
                 IconButton(
                     icon: Icon(fav ? Icons.favorite : Icons.favorite_border,
-                        color: fav ? Colors.redAccent : null),
+                        color: fav ? appAccentColor : null),
                     onPressed: () {
                       fav ? app.favs.remove(it) : app.favs.add(it);
                       app.change();
@@ -365,8 +365,10 @@ class ItemPage extends StatelessWidget {
                   style: const TextStyle(
                       fontSize: 24, fontWeight: FontWeight.w800)),
               Text(it.price,
-                  style: const TextStyle(
-                      fontSize: 20, color: kDark, fontWeight: FontWeight.w800)),
+                  style: TextStyle(
+                      fontSize: 20,
+                      color: appAccentColor,
+                      fontWeight: FontWeight.w800)),
               const SizedBox(height: 10),
               Text(it.desc.isEmpty ? 'Тайлбар байхгүй' : it.desc),
               const Divider(height: 32),
@@ -515,14 +517,14 @@ class _ChatPageState extends State<ChatPage> {
                         constraints: BoxConstraints(
                             maxWidth: MediaQuery.of(c).size.width * .75),
                         decoration: BoxDecoration(
-                            color: m.mine ? kPri : Colors.white,
+                            color: m.mine ? appAccentColor : appSurfaceColor,
                             borderRadius: BorderRadius.circular(18),
                             border: m.mine
                                 ? null
                                 : Border.all(color: const Color(0xFFF0D5DC))),
                         child: Text(m.text,
                             style: TextStyle(
-                                color: m.mine ? Colors.white : Colors.black87)),
+                                color: m.mine ? Colors.white : appTextColor)),
                       ),
                     ),
                 ]),
@@ -537,13 +539,14 @@ class _ChatPageState extends State<ChatPage> {
                             decoration: InputDecoration(
                                 hintText: 'Мессеж бичих...',
                                 filled: true,
-                                fillColor: Colors.white,
+                                fillColor: appSurfaceColor,
                                 border: OutlineInputBorder(
                                     borderRadius: BorderRadius.circular(30),
                                     borderSide: BorderSide.none)))),
                     const SizedBox(width: 8),
                     IconButton.filled(
-                        style: IconButton.styleFrom(backgroundColor: kDark),
+                        style: IconButton.styleFrom(
+                            backgroundColor: appAccentColor),
                         onPressed: () {
                           if (t.text.trim().isEmpty) return;
                           app.send(widget.other, t.text.trim());
