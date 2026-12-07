@@ -85,6 +85,33 @@ void main() {
     expect(find.text('Мессеж бичих...'), findsOneWidget);
   });
 
+  testWidgets('Chat tab can search for a student and start a conversation',
+      (tester) async {
+    addTearDown(app.logout);
+    app.me = User('Тест', 'STU24006', '', 'Програм хангамж', 1);
+    await tester.pumpWidget(const CampusApp());
+    await _pumpHome(tester);
+
+    await tester.tap(find.byKey(const ValueKey('bottom-nav-3')));
+    await _pumpHome(tester);
+    expect(find.text('Анударь'), findsOneWidget);
+
+    await tester.enterText(
+      find.descendant(
+        of: find.byKey(const ValueKey('chat-student-search')),
+        matching: find.byType(TextField),
+      ),
+      'Тэмүүжин',
+    );
+    await tester.pump();
+
+    expect(find.text('Тэмүүжин'), findsNWidgets(2));
+    expect(find.text('Номин'), findsNothing);
+    await tester.tap(find.text('Тэмүүжин').last);
+    await _pumpHome(tester);
+    expect(find.text('Мессеж бичих...'), findsOneWidget);
+  });
+
   testWidgets('Home displays events and allows joining a club', (tester) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
