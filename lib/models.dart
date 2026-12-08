@@ -4,27 +4,46 @@ import 'package:image_picker/image_picker.dart';
 import 'api_service.dart';
 
 // ===== ӨНГӨ =====
-const kInk = Color(0xFF3F0112),
-    kDeep = Color(0xFF5E011C),
-    kDark = Color(0xFF790222);
+const kInk = Color(0xFF35131E),
+    kDeep = Color(0xFF541D30),
+    kDark = Color(0xFF70263F);
 const kPri = Color(0xFF8D1538),
-    kAcc = Color(0xFFA2304F),
+    kAcc = Color(0xFFA34C68),
     kSoft = Color(0xFFFBE9EE);
 
-const gradient = BoxDecoration(
-  gradient: LinearGradient(
-      colors: [kInk, kDeep, kPri, kAcc],
-      stops: [0, .3, .68, 1],
-      begin: Alignment.topLeft,
-      end: Alignment.bottomRight),
-  borderRadius: BorderRadius.vertical(bottom: Radius.circular(32)),
-);
+Color get appSurfaceColor =>
+    app.isDarkMode ? const Color(0xFF291B22) : Colors.white;
+Color get appRaisedSurfaceColor =>
+    app.isDarkMode ? const Color(0xFF34232B) : const Color(0xFFFFFCFD);
+Color get appTextColor => app.isDarkMode ? const Color(0xFFF8EAF0) : kInk;
+Color get appMutedTextColor =>
+    app.isDarkMode ? const Color(0xFFCAB8C0) : const Color(0xFF76666D);
+Color get appSoftColor => app.isDarkMode ? const Color(0xFF402A34) : kSoft;
+Color get appAccentColor => app.isDarkMode ? const Color(0xFFE0A0B2) : kPri;
+
+BoxDecoration get gradient => BoxDecoration(
+      gradient: LinearGradient(
+        colors: app.isDarkMode
+            ? const [
+                Color(0xFF28151E),
+                Color(0xFF4A2032),
+                Color(0xFF792B47),
+                Color(0xFF9A405D),
+              ]
+            : const [kInk, kDeep, kPri, kAcc],
+        stops: const [0, .3, .68, 1],
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+      ),
+      borderRadius: BorderRadius.vertical(bottom: Radius.circular(32)),
+    );
 BoxDecoration cardBox() => BoxDecoration(
-        color: Colors.white,
+        color: appSurfaceColor,
         borderRadius: BorderRadius.circular(22),
         boxShadow: [
           BoxShadow(
-              color: kPri.withAlpha((255 * 0.12).round()),
+              color: (app.isDarkMode ? Colors.black : kPri)
+                  .withAlpha((255 * (app.isDarkMode ? 0.22 : 0.10)).round()),
               blurRadius: 16,
               offset: const Offset(0, 6))
         ]);
@@ -39,9 +58,9 @@ extension KindX on Kind {
         Kind.free: 'Үнэгүй'
       }[this]!;
   Color get color => const {
-        Kind.sell: Color(0xFF0B7A4B),
-        Kind.swap: Color(0xFFB45309),
-        Kind.free: Color(0xFF7C3AED)
+        Kind.sell: kPri,
+        Kind.swap: kDark,
+        Kind.free: kAcc,
       }[this]!;
 }
 
@@ -126,8 +145,8 @@ class Suggestion {
 }
 
 class Job {
-  final String emoji, title, company, pay;
-  const Job(this.emoji, this.title, this.company, this.pay);
+  final String emoji, title, company, pay, category;
+  const Job(this.emoji, this.title, this.company, this.pay, this.category);
 }
 
 class Msg {
@@ -170,30 +189,34 @@ class AppNotification {
   });
 }
 
-const facts = [
+const campusTips = [
   (
-    '🐙',
-    'Наймаалж 3 зүрхтэй!',
-    'Хоёр нь заламгайд, нэг нь бие махбодод цус түгээдэг.'
+    '⏱️',
+    '25 минутын төвлөрөл',
+    'Нэг ажлаа сонгоод 25 минут төвлөрч, дараа нь богино завсарлаарай.'
   ),
   (
-    '🍯',
-    'Зөгийн бал хэзээ ч мууддаггүй',
-    'Эртний булшнаас олдсон бал ч идэж болохуйц байсан гэдэг.'
+    '🧠',
+    'Өөрийгөө шалгаж давт',
+    'Хичээлээ хаагаад, гол санааг өөрийн үгээр тайлбарлаж үзээрэй.'
   ),
   (
-    '🐦‍⬛',
-    'Хэрээ хүний царайг санадаг',
-    'Тэд өөрт нь муу хандсан хүнийг олон жил танина.'
+    '🌱',
+    'Нэг чухал алхмаас эхэл',
+    'Олон ажлыг зэрэг эхлүүлэхийн оронд хамгийн чухлаасаа эхлээрэй.'
   ),
 ];
 const jobs = [
   Job('https://images.unsplash.com/photo-1498050108023-c5249f4df085?auto=format&fit=crop&w=800&q=80',
-      'Вэб хөгжүүлэгчийн дадлага', 'Мандах Софт', '600,000₮/сар'),
-  Job('https://images.unsplash.com/photo-1523240795612-9a054b0db644?auto=format&fit=crop&w=800&q=80',
-      'Хагас цагийн сургалтын туслах', 'Номын сан', '7,000₮/цаг'),
+      'Вэб хөгжүүлэгчийн дадлага', 'Мандах Софт', '600,000₮/сар', 'Дадлага'),
+  Job(
+      'https://images.unsplash.com/photo-1523240795612-9a054b0db644?auto=format&fit=crop&w=800&q=80',
+      'Хагас цагийн сургалтын туслах',
+      'Номын сан',
+      '7,000₮/цаг',
+      'Цагийн ажил'),
   Job('https://images.unsplash.com/photo-1455390582262-044cdead277a?auto=format&fit=crop&w=800&q=80',
-      'Контент бичигч / SMM', 'Кафе Ч', '450,000₮/сар'),
+      'Контент бичигч / SMM', 'Кафе Ч', '450,000₮/сар', 'Контент'),
 ];
 const quotes = [
   'Өнөөдөр хийсэн жижиг алхам маргаашийн том амжилт болно 🌱',
@@ -211,6 +234,7 @@ class AppState extends ChangeNotifier {
   final items = <Item>[], posts = <Post>[], sug = <Suggestion>[];
   final favs = <Item>{};
   final saved = <int>{};
+  final joinedClubs = <String>{};
   final chats = <String, List<Msg>>{};
   final chatThreads = <ChatThread>[];
   final notifications = <AppNotification>[];
@@ -220,6 +244,7 @@ class AppState extends ChangeNotifier {
   User? me;
   bool itemsLoading = false;
   bool itemsLoaded = false;
+  final darkMode = ValueNotifier<bool>(false);
   String? itemsError;
   bool postsLoading = false;
   bool postsLoaded = false;
@@ -238,7 +263,8 @@ class AppState extends ChangeNotifier {
   int get unreadNotificationCount =>
       notifications.where((notification) => !notification.isRead).length;
   Map<String, int> _categoryIds = {};
-  int factIdx = 0, quoteIdx = DateTime.now().day;
+  int campusTipIdx = 0, quoteIdx = DateTime.now().day;
+  String homeJobFilter = 'Бүгд';
 
   AppState() {
     final a = User('Анударь', 'B230910001', '1234', 'Програм хангамж', 2,
@@ -1032,8 +1058,8 @@ Future<String?> textDialog(BuildContext c, String title, String hint) {
 Widget title(String t) => Padding(
     padding: const EdgeInsets.only(top: 22, bottom: 10),
     child: Text(t,
-        style: const TextStyle(
-            fontSize: 18, fontWeight: FontWeight.w800, color: kInk)));
+        style: TextStyle(
+            fontSize: 18, fontWeight: FontWeight.w800, color: appTextColor)));
 
 // ===== ШИНЭЧЛЭГДСЭН ЗАР НЭМЭХ ЦОНХ (ADD ITEM SHEET) =====
 void addItemSheet(BuildContext context) {

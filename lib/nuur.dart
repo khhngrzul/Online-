@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:typed_data';
+import 'dart:ui' show ImageFilter;
 import 'package:flutter/material.dart';
 import 'models.dart';
 import 'student_profile.dart';
@@ -16,71 +17,333 @@ class HomeTab extends StatelessWidget {
         listenable: app,
         builder: (c, _) {
           final u = app.me!;
-          final f = facts[app.factIdx % facts.length];
+          final tip = campusTips[app.campusTipIdx % campusTips.length];
           final n = DateTime.now();
+          const events = <(String, String, String, String)>[
+            (
+              '🏆',
+              'Campus Code Sprint',
+              'Багаараа код бичиж, бодлогоо хурдтай шийдээрэй.',
+              'Огноо: удахгүй'
+            ),
+            (
+              '🎨',
+              'IT санааны уралдаан',
+              'Оюутны бүтээл, төслөө танилцуулах нээлттэй өдөр.',
+              'Огноо: удахгүй'
+            ),
+          ];
+          const clubs = <(String, String, String, String)>[
+            ('code', '👩‍💻', 'Code Club', 'Код, алгоритм, багийн төсөл'),
+            ('movie', '🎬', 'Movie Club', 'Кино үзвэр, хэлэлцүүлэг'),
+            ('volunteer', '💚', 'Сайн дурын клуб', 'Сайн үйлсийн аян, эвент'),
+          ];
+          final department = u.faculty.toLowerCase();
+          final isItStudent = const [
+            'програм хангамж',
+            'мэдээллийн систем',
+            'компьютер',
+            'кибер аюулгүй',
+            'хиймэл оюун',
+          ].any(department.contains);
+          final visibleJobs = jobs
+              .where((job) =>
+                  app.homeJobFilter == 'Бүгд' ||
+                  job.category == app.homeJobFilter)
+              .toList();
 
-          return ListView(
-            padding: EdgeInsets.zero,
-            children: [
-              Container(
-                decoration: gradient,
-                padding: EdgeInsets.fromLTRB(
-                  20,
-                  MediaQuery.of(c).padding.top + 18,
-                  20,
-                  64,
-                ),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Container(
-                                width: 34,
-                                height: 34,
-                                padding: const EdgeInsets.all(2),
-                                decoration: const BoxDecoration(
-                                  color: Colors.white,
-                                  shape: BoxShape.circle,
-                                ),
-                                child: ClipOval(
-                                  child: Image.network(
-                                    'https://cdn.greensoft.mn/uploads/site/883/photos/block/38857_20201027152420_ab74ab6c05f0982361cae703d98810e9.png',
-                                    fit: BoxFit.cover,
-                                    errorBuilder: (_, __, ___) => const Icon(
-                                      Icons.school,
-                                      size: 20,
-                                      color: kPri,
-                                    ),
+          return _HomeGleam(
+            child: ListView(
+              padding: EdgeInsets.zero,
+              children: [
+                Container(
+                  decoration: gradient,
+                  padding: EdgeInsets.fromLTRB(
+                    20,
+                    MediaQuery.of(c).padding.top + 18,
+                    20,
+                    52,
+                  ),
+                  child: _HomeHeroDecoration(
+                    isDark: app.isDarkMode,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Container(
+                              width: 42,
+                              height: 42,
+                              padding: const EdgeInsets.all(2),
+                              decoration: const BoxDecoration(
+                                color: Colors.white,
+                                shape: BoxShape.circle,
+                              ),
+                              child: ClipOval(
+                                child: Image.network(
+                                  'https://cdn.greensoft.mn/uploads/site/883/photos/block/38857_20201027152420_ab74ab6c05f0982361cae703d98810e9.png',
+                                  fit: BoxFit.cover,
+                                  errorBuilder: (_, __, ___) => const Icon(
+                                    Icons.school,
+                                    size: 22,
+                                    color: kPri,
                                   ),
                                 ),
                               ),
-                              const SizedBox(width: 8),
-                              const Expanded(
-                                child: Text(
-                                  'Мандах МТ Их Сургууль',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                      color: Colors.white70, fontSize: 12),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'Campus Hub',
+                                    style: TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
+                                  Text(
+                                    'Мандах МТ Их Сургууль',
+                                    style: TextStyle(
+                                      color: Colors.white70,
+                                      fontSize: 12,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            IconButton(
+                              key: const ValueKey('student-search'),
+                              tooltip: 'Оюутан хайх',
+                              onPressed: () => _showStudentSearch(c),
+                              style: IconButton.styleFrom(
+                                foregroundColor: Colors.white,
+                                backgroundColor:
+                                    Colors.white.withValues(alpha: 0.14),
+                                minimumSize: const Size(46, 46),
+                                padding: EdgeInsets.zero,
+                              ),
+                              icon: const Icon(Icons.person_search_rounded),
+                            ),
+                            const SizedBox(width: 8),
+                            Semantics(
+                              button: true,
+                              label: 'Профайл нээх',
+                              child: GestureDetector(
+                                key: const ValueKey('home-profile-avatar'),
+                                onTap: () => onOpenTab(4),
+                                child: _AnimatedHomeAvatar(
+                                  initial: u.name.isEmpty
+                                      ? '?'
+                                      : u.name[0].toUpperCase(),
                                 ),
                               ),
-                            ],
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 24),
+                        Text(
+                          'Сайн уу, ${u.name}! ☀️',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 25,
+                            fontWeight: FontWeight.w800,
                           ),
-                          Text(
-                            'Сайн уу, ${u.name}! ☀️',
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 24,
-                              fontWeight: FontWeight.w800,
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          'Өнөөдрийн хэрэгтэй мэдээлэл энд байна.',
+                          style: TextStyle(color: Colors.white70),
+                        ),
+                        const SizedBox(height: 12),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: [
+                            _homeHeaderTag(Icons.school_outlined, u.faculty),
+                            _homeHeaderTag(
+                              Icons.calendar_today_outlined,
+                              '${u.year}-р курс · ${n.month}/${n.day}',
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                Transform.translate(
+                  offset: const Offset(0, -40),
+                  child: Container(
+                    key: const ValueKey('campus-tip-card'),
+                    margin: const EdgeInsets.symmetric(horizontal: 18),
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        colors: app.isDarkMode
+                            ? const [
+                                Color(0xFF321B25),
+                                Color(0xFF783249),
+                              ]
+                            : const [kInk, kPri],
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                      ),
+                      borderRadius: BorderRadius.circular(22),
+                      boxShadow: [
+                        BoxShadow(
+                          color: kPri.withValues(alpha: 0.22),
+                          blurRadius: 18,
+                          offset: const Offset(0, 8),
+                        ),
+                      ],
+                    ),
+                    child: GestureDetector(
+                      onHorizontalDragEnd: (details) {
+                        final velocity = details.primaryVelocity ?? 0;
+                        if (velocity.abs() < 100) return;
+                        final step = velocity < 0 ? 1 : -1;
+                        app.campusTipIdx =
+                            (app.campusTipIdx + step + campusTips.length) %
+                                campusTips.length;
+                        app.change();
+                      },
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 52,
+                            height: 52,
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: 0.12),
+                              borderRadius: BorderRadius.circular(17),
+                              border: Border.all(
+                                color: Colors.white.withValues(alpha: 0.18),
+                              ),
+                            ),
+                            child: Text(
+                              tip.$1,
+                              style: const TextStyle(fontSize: 27),
                             ),
                           ),
-                          Text(
-                            '${u.faculty} ·${u.year}-р курс · ${n.month}/${n.day}',
-                            style: const TextStyle(color: Colors.white70),
+                          const SizedBox(width: 13),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    const Expanded(
+                                      child: Text(
+                                        'ӨДРИЙН ЗӨВЛӨМЖ',
+                                        style: TextStyle(
+                                          color: Color(0xFFE0A0B2),
+                                          fontSize: 10,
+                                          fontWeight: FontWeight.w800,
+                                          letterSpacing: 0.9,
+                                        ),
+                                      ),
+                                    ),
+                                    Text(
+                                      '${app.campusTipIdx + 1} / ${campusTips.length}',
+                                      style: const TextStyle(
+                                        color: Colors.white70,
+                                        fontSize: 10,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 5),
+                                AnimatedSwitcher(
+                                  duration: const Duration(milliseconds: 260),
+                                  transitionBuilder: (child, animation) =>
+                                      FadeTransition(
+                                    opacity: animation,
+                                    child: SlideTransition(
+                                      position: Tween<Offset>(
+                                        begin: const Offset(0, 0.12),
+                                        end: Offset.zero,
+                                      ).animate(animation),
+                                      child: child,
+                                    ),
+                                  ),
+                                  child: Column(
+                                    key: ValueKey(app.campusTipIdx),
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        tip.$2,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                          color: Colors.white,
+                                          fontSize: 15,
+                                          fontWeight: FontWeight.w800,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        tip.$3,
+                                        maxLines: 2,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                          color: Colors.white70,
+                                          fontSize: 11,
+                                          height: 1.3,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                const SizedBox(height: 9),
+                                Row(
+                                  children: [
+                                    for (var index = 0;
+                                        index < campusTips.length;
+                                        index++)
+                                      InkWell(
+                                        key: ValueKey('campus-tip-dot-$index'),
+                                        borderRadius: BorderRadius.circular(8),
+                                        onTap: () {
+                                          app.campusTipIdx = index;
+                                          app.change();
+                                        },
+                                        child: Padding(
+                                          padding:
+                                              const EdgeInsets.only(right: 6),
+                                          child: AnimatedContainer(
+                                            duration: const Duration(
+                                                milliseconds: 220),
+                                            width: index == app.campusTipIdx
+                                                ? 18
+                                                : 6,
+                                            height: 6,
+                                            decoration: BoxDecoration(
+                                              color: index == app.campusTipIdx
+                                                  ? const Color(0xFFE0A0B2)
+                                                  : Colors.white38,
+                                              borderRadius:
+                                                  BorderRadius.circular(6),
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    const Spacer(),
+                                    const Icon(
+                                      Icons.swipe_rounded,
+                                      color: Colors.white54,
+                                      size: 15,
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            ),
                           ),
                         ],
                       ),
@@ -128,305 +391,605 @@ class HomeTab extends StatelessWidget {
                               fontSize: 24,
                               fontWeight: FontWeight.w800,
                             ),
-                          ),
-                          Text('УБ ☁️', style: TextStyle(color: Colors.white)),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Transform.translate(
-                offset: const Offset(0, -40),
-                child: GestureDetector(
-                  onTap: () {
-                    app.factIdx++;
-                    app.change();
-                  },
-                  child: Container(
-                    margin: const EdgeInsets.symmetric(horizontal: 18),
-                    padding: const EdgeInsets.all(18),
-                    decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        colors: [Color(0xFFFFE9C9), Color(0xFFFFD0DA)],
-                      ),
-                      borderRadius: BorderRadius.circular(22),
-                    ),
-                    child: Row(
-                      children: [
-                        Text(f.$1, style: const TextStyle(fontSize: 38)),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                f.$2,
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.w800,
-                                  color: kInk,
-                                ),
-                              ),
-                              Text(
-                                f.$3,
-                                style:
-                                    const TextStyle(fontSize: 13, color: kInk),
-                              ),
-                              const Text(
-                                'Дараагийнх →',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  decoration: TextDecoration.underline,
-                                  color: kInk,
-                                ),
-                              ),
-                            ],
-                          ),
+                          ],
                         ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 18),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Transform.translate(
-                      offset: const Offset(0, -24),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          title('Ажил, дадлагын зар 💼'),
-                          const SizedBox(height: 8),
-                          GridView.builder(
-                            shrinkWrap: true,
-                            physics: const NeverScrollableScrollPhysics(),
-                            gridDelegate:
-                                const SliverGridDelegateWithFixedCrossAxisCount(
-                              crossAxisCount: 2,
-                              crossAxisSpacing: 12,
-                              mainAxisSpacing: 12,
-                              childAspectRatio: 0.75,
+                      ),
+                      Transform.translate(
+                        offset: const Offset(0, -24),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: title('Сургалтын албаны мэдээ'),
                             ),
-                            itemCount: jobs.length,
-                            itemBuilder: (context, i) {
-                              final job = jobs[i];
-                              final isSaved = app.saved.contains(i);
+                            Text(
+                              'ЖИШЭЭ',
+                              style: TextStyle(
+                                color: appAccentColor,
+                                fontSize: 10,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: 0.8,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      for (var index = 0;
+                          index < _homeAnnouncements.length;
+                          index++)
+                        Transform.translate(
+                          offset: const Offset(0, -24),
+                          child: Builder(
+                            builder: (context) {
+                              final announcement = _homeAnnouncements[index];
+                              final accent = app.isDarkMode
+                                  ? const Color(0xFFE0A0B2)
+                                  : kPri;
                               return Container(
+                                margin: const EdgeInsets.only(bottom: 10),
                                 decoration: cardBox(),
-                                child: Stack(
-                                  children: [
-                                    Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Container(
-                                          height: 110,
-                                          width: double.infinity,
-                                          decoration: const BoxDecoration(
-                                            color: kSoft,
-                                            borderRadius: BorderRadius.vertical(
-                                              top: Radius.circular(16),
+                                child: Material(
+                                  color: Colors.transparent,
+                                  child: InkWell(
+                                    borderRadius: BorderRadius.circular(22),
+                                    onTap: () => _showHomeInfo(
+                                      c,
+                                      announcement.$2,
+                                      '${announcement.$3}\n\n'
+                                      'Сургалтын албаны жишээ мэдээлэл.',
+                                    ),
+                                    child: Ink(
+                                      padding: const EdgeInsets.all(14),
+                                      decoration: BoxDecoration(
+                                        color: appSurfaceColor,
+                                        borderRadius: BorderRadius.circular(22),
+                                      ),
+                                      child: Row(
+                                        children: [
+                                          Container(
+                                            width: 5,
+                                            height: 58,
+                                            decoration: BoxDecoration(
+                                              color: accent,
+                                              borderRadius:
+                                                  BorderRadius.circular(8),
                                             ),
                                           ),
-                                          child: Center(
-                                            child: job.emoji.startsWith('http')
-                                                ? ClipRRect(
-                                                    borderRadius:
-                                                        const BorderRadius
-                                                            .vertical(
-                                                      top: Radius.circular(16),
-                                                    ),
-                                                    child: Image.network(
-                                                      job.emoji,
-                                                      height: 110,
-                                                      width: double.infinity,
-                                                      fit: BoxFit.cover,
-                                                      errorBuilder:
-                                                          (_, __, ___) =>
-                                                              const Text(
-                                                        '💼',
-                                                        style: TextStyle(
-                                                            fontSize: 48),
-                                                      ),
-                                                    ),
-                                                  )
-                                                : Text(
-                                                    job.emoji,
-                                                    style: const TextStyle(
-                                                        fontSize: 48),
-                                                  ),
+                                          const SizedBox(width: 12),
+                                          CircleAvatar(
+                                            radius: 23,
+                                            backgroundColor:
+                                                accent.withValues(alpha: 0.1),
+                                            child: Text(
+                                              announcement.$1,
+                                              style:
+                                                  const TextStyle(fontSize: 20),
+                                            ),
                                           ),
+                                          const SizedBox(width: 12),
+                                          Expanded(
+                                            child: Column(
+                                              crossAxisAlignment:
+                                                  CrossAxisAlignment.start,
+                                              children: [
+                                                Text(
+                                                  'СУРГАЛТЫН АЛБА',
+                                                  style: TextStyle(
+                                                    color: accent,
+                                                    fontSize: 9,
+                                                    fontWeight: FontWeight.w800,
+                                                    letterSpacing: 0.8,
+                                                  ),
+                                                ),
+                                                const SizedBox(height: 3),
+                                                Text(
+                                                  announcement.$2,
+                                                  maxLines: 1,
+                                                  overflow:
+                                                      TextOverflow.ellipsis,
+                                                  style: TextStyle(
+                                                    color: appTextColor,
+                                                    fontWeight: FontWeight.w800,
+                                                  ),
+                                                ),
+                                                Text(
+                                                  announcement.$3,
+                                                  maxLines: 1,
+                                                  overflow:
+                                                      TextOverflow.ellipsis,
+                                                  style: TextStyle(
+                                                    color: appMutedTextColor,
+                                                    fontSize: 12,
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                          const SizedBox(width: 4),
+                                          Icon(Icons.chevron_right,
+                                              color: accent),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              );
+                            },
+                          ),
+                        ),
+                      Transform.translate(
+                        offset: const Offset(0, -24),
+                        child: Row(
+                          children: [
+                            Expanded(child: title('Эвент, тэмцээн')),
+                            Text(
+                              'ЖИШЭЭ',
+                              style: TextStyle(
+                                color: appAccentColor,
+                                fontSize: 10,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: 0.8,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Transform.translate(
+                        offset: const Offset(0, -24),
+                        child: SizedBox(
+                          height: 210,
+                          child: ListView.separated(
+                            scrollDirection: Axis.horizontal,
+                            itemCount: events.length,
+                            separatorBuilder: (_, __) =>
+                                const SizedBox(width: 12),
+                            itemBuilder: (context, index) {
+                              final event = events[index];
+                              final colors = app.isDarkMode
+                                  ? const [
+                                      Color(0xFF422331),
+                                      Color(0xFF824058),
+                                    ]
+                                  : const [kInk, kPri];
+                              return SizedBox(
+                                width: 280,
+                                child: Material(
+                                  color: Colors.transparent,
+                                  borderRadius: BorderRadius.circular(22),
+                                  child: InkWell(
+                                    borderRadius: BorderRadius.circular(22),
+                                    onTap: () => _showHomeInfo(
+                                      c,
+                                      event.$2,
+                                      '${event.$3}\n\n${event.$4}',
+                                    ),
+                                    child: Ink(
+                                      padding: const EdgeInsets.all(18),
+                                      decoration: BoxDecoration(
+                                        gradient: LinearGradient(
+                                          colors: colors,
+                                          begin: Alignment.topLeft,
+                                          end: Alignment.bottomRight,
                                         ),
-                                        Padding(
-                                          padding: const EdgeInsets.all(10.0),
-                                          child: Column(
+                                        borderRadius: BorderRadius.circular(22),
+                                      ),
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.spaceBetween,
+                                        children: [
+                                          Row(
+                                            children: [
+                                              Text(
+                                                event.$1,
+                                                style: const TextStyle(
+                                                    fontSize: 34),
+                                              ),
+                                              const Spacer(),
+                                              const Icon(
+                                                Icons.arrow_outward_rounded,
+                                                color: Colors.white70,
+                                              ),
+                                            ],
+                                          ),
+                                          Column(
                                             crossAxisAlignment:
                                                 CrossAxisAlignment.start,
                                             children: [
                                               Text(
-                                                job.title,
+                                                event.$2,
+                                                style: const TextStyle(
+                                                  color: Colors.white,
+                                                  fontSize: 18,
+                                                  fontWeight: FontWeight.w800,
+                                                ),
+                                              ),
+                                              const SizedBox(height: 4),
+                                              Text(
+                                                event.$3,
                                                 maxLines: 2,
                                                 overflow: TextOverflow.ellipsis,
                                                 style: const TextStyle(
-                                                  fontWeight: FontWeight.w700,
-                                                  fontSize: 13,
-                                                  color: kInk,
-                                                ),
-                                              ),
-                                              const SizedBox(height: 4),
-                                              Text(
-                                                job.company,
-                                                maxLines: 1,
-                                                overflow: TextOverflow.ellipsis,
-                                                style: const TextStyle(
-                                                  color: Colors.black54,
-                                                  fontSize: 11,
-                                                ),
-                                              ),
-                                              const SizedBox(height: 4),
-                                              Text(
-                                                job.pay,
-                                                style: const TextStyle(
-                                                  fontWeight: FontWeight.w800,
-                                                  fontSize: 12,
-                                                  color: kPri,
-                                                ),
+                                                    color: Colors.white70),
                                               ),
                                             ],
                                           ),
-                                        ),
-                                      ],
-                                    ),
-                                    Positioned(
-                                      top: 8,
-                                      right: 8,
-                                      child: GestureDetector(
-                                        onTap: () {
-                                          isSaved
-                                              ? app.saved.remove(i)
-                                              : app.saved.add(i);
-                                          app.change();
-                                        },
-                                        child: Container(
-                                          padding: const EdgeInsets.all(6),
-                                          decoration: const BoxDecoration(
-                                            color: Colors.white70,
-                                            shape: BoxShape.circle,
+                                          Text(
+                                            event.$4,
+                                            style: const TextStyle(
+                                              color: Colors.white,
+                                              fontWeight: FontWeight.w700,
+                                            ),
                                           ),
-                                          child: Icon(
-                                            isSaved
-                                                ? Icons.favorite
-                                                : Icons.favorite_border,
-                                            size: 18,
-                                            color: Colors.redAccent,
-                                          ),
-                                        ),
+                                        ],
                                       ),
                                     ),
-                                  ],
+                                  ),
                                 ),
                               );
                             },
                           ),
-                        ],
-                      ),
-                    ),
-                    Transform.translate(
-                      offset: const Offset(0, -24),
-                      child: title('Сургуулийн мэдээ'),
-                    ),
-                    for (final n in const [
-                      ('🎬', 'MOVIE CLUB — шинэ элсэлт', 'Баасан бүр 18:00'),
-                      (
-                        '🎓',
-                        'Эрдэм шинжилгээний хурал XII',
-                        '11-р сарын 30 хүртэл'
-                      ),
-                      ('🏀', 'Сагсан бөмбөгийн лиг', 'Спорт заалд бүртгүүлнэ'),
-                    ])
-                      Transform.translate(
-                        offset: const Offset(0, -24),
-                        child: Container(
-                          margin: const EdgeInsets.only(bottom: 10),
-                          decoration: cardBox(),
-                          child: ListTile(
-                            leading: CircleAvatar(
-                              backgroundColor: kSoft,
-                              child: Text(n.$1),
-                            ),
-                            title: Text(
-                              n.$2,
-                              style:
-                                  const TextStyle(fontWeight: FontWeight.w700),
-                            ),
-                            subtitle: Text(n.$3),
-                          ),
                         ),
                       ),
-                    Transform.translate(
-                      offset: const Offset(0, -24),
-                      child: title('Санал, гомдлын хайрцаг 💌'),
-                    ),
-                    Transform.translate(
-                      offset: const Offset(0, -24),
-                      child: Column(
-                        children: [
-                          FilledButton.icon(
-                            style: FilledButton.styleFrom(
-                              minimumSize: const Size.fromHeight(46),
-                              backgroundColor: kAcc,
+                      Transform.translate(
+                        offset: const Offset(0, -24),
+                        child: Row(
+                          children: [
+                            Expanded(child: title('Клубт нэгдэх')),
+                            Text(
+                              'ЖИШЭЭ',
+                              style: TextStyle(
+                                color: appAccentColor,
+                                fontSize: 10,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: 0.8,
+                              ),
                             ),
-                            onPressed: () async {
-                              final t = await textDialog(
-                                c,
-                                'Санал, гомдол (нэрээ нууцлана)',
-                                'Юу гэж хэлэх вэ?',
-                              );
-                              if (t != null && t.isNotEmpty) {
-                                app.sug.insert(0, Suggestion(t, 0));
-                                app.change();
-                              }
-                            },
-                            icon: const Icon(Icons.edit),
-                            label: const Text('Санал бичих'),
-                          ),
-                          const SizedBox(height: 10),
-                          for (final s in app.sug)
-                            Container(
-                              margin: const EdgeInsets.only(bottom: 10),
-                              padding: const EdgeInsets.fromLTRB(14, 10, 8, 10),
-                              decoration: cardBox(),
+                          ],
+                        ),
+                      ),
+                      Transform.translate(
+                        offset: const Offset(0, -24),
+                        child: _ClubCarousel(clubs: clubs),
+                      ),
+                      if (isItStudent)
+                        Transform.translate(
+                          offset: const Offset(0, -24),
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(22),
+                            onTap: () => _showHomeInfo(
+                              c,
+                              'Хичээлийн материал',
+                              'Мэдээллийн технологийн хичээлийн материал энд харагдана. '
+                                  'Одоогоор багшийн байршуулсан материал байхгүй байна.',
+                            ),
+                            child: Ink(
+                              padding: const EdgeInsets.all(18),
+                              decoration: BoxDecoration(
+                                gradient: LinearGradient(
+                                  colors: app.isDarkMode
+                                      ? const [
+                                          Color(0xFF35222B),
+                                          Color(0xFF4A2936),
+                                        ]
+                                      : const [
+                                          Color(0xFFF9E8ED),
+                                          Color(0xFFF3DCE4),
+                                        ],
+                                  begin: Alignment.topLeft,
+                                  end: Alignment.bottomRight,
+                                ),
+                                borderRadius: BorderRadius.circular(22),
+                                border: Border.all(
+                                  color: kPri.withValues(alpha: 0.12),
+                                ),
+                              ),
                               child: Row(
                                 children: [
-                                  Expanded(child: Text(s.text)),
-                                  ActionChip(
-                                    backgroundColor: s.liked ? kPri : kSoft,
-                                    label: Text(
-                                      '👍 ${s.votes + (s.liked ? 1 : 0)}',
-                                      style: TextStyle(
-                                        color: s.liked ? Colors.white : kDark,
-                                        fontWeight: FontWeight.w700,
-                                      ),
+                                  CircleAvatar(
+                                    backgroundColor: appSurfaceColor,
+                                    child: Icon(
+                                      Icons.menu_book_rounded,
+                                      color: app.isDarkMode
+                                          ? const Color(0xFFE0A0B2)
+                                          : kPri,
                                     ),
-                                    onPressed: () {
-                                      s.liked = !s.liked;
-                                      app.change();
-                                    },
+                                  ),
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          'Хичээлийн материал',
+                                          style: TextStyle(
+                                            color: appTextColor,
+                                            fontWeight: FontWeight.w800,
+                                          ),
+                                        ),
+                                        Text(
+                                          'МТ-ийн оюутны материалын сан',
+                                          style: TextStyle(
+                                            color: appMutedTextColor,
+                                            fontSize: 12,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  Container(
+                                    width: 34,
+                                    height: 34,
+                                    decoration: BoxDecoration(
+                                      color: appSurfaceColor.withValues(
+                                          alpha: 0.9),
+                                      borderRadius: BorderRadius.circular(12),
+                                    ),
+                                    child: Icon(
+                                      Icons.arrow_forward_rounded,
+                                      size: 18,
+                                      color: app.isDarkMode
+                                          ? const Color(0xFFE0A0B2)
+                                          : kPri,
+                                    ),
                                   ),
                                 ],
                               ),
                             ),
-                        ],
+                          ),
+                        ),
+                      Transform.translate(
+                        offset: const Offset(0, -24),
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(22),
+                          onTap: () => showHelpCenter(c),
+                          child: Ink(
+                            padding: const EdgeInsets.all(18),
+                            decoration: BoxDecoration(
+                              gradient: LinearGradient(
+                                colors: app.isDarkMode
+                                    ? const [
+                                        Color(0xFF35222B),
+                                        Color(0xFF4A2936),
+                                      ]
+                                    : const [
+                                        Color(0xFFF9E8ED),
+                                        Color(0xFFF3DCE4),
+                                      ],
+                                begin: Alignment.topLeft,
+                                end: Alignment.bottomRight,
+                              ),
+                              borderRadius: BorderRadius.circular(22),
+                              border: Border.all(
+                                color: kPri.withValues(alpha: 0.12),
+                              ),
+                            ),
+                            child: Row(
+                              children: [
+                                CircleAvatar(
+                                  backgroundColor: appSurfaceColor,
+                                  child: Icon(
+                                    Icons.smart_toy_rounded,
+                                    color: app.isDarkMode
+                                        ? const Color(0xFFE0A0B2)
+                                        : kPri,
+                                  ),
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        'AI туслах',
+                                        style: TextStyle(
+                                          color: appTextColor,
+                                          fontWeight: FontWeight.w800,
+                                        ),
+                                      ),
+                                      Text(
+                                        'Асуултаа асууж, чиглүүлэг аваарай',
+                                        style: TextStyle(
+                                          color: appMutedTextColor,
+                                          fontSize: 12,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                Container(
+                                  width: 34,
+                                  height: 34,
+                                  decoration: BoxDecoration(
+                                    color:
+                                        appSurfaceColor.withValues(alpha: 0.9),
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                  child: Icon(
+                                    Icons.arrow_forward_rounded,
+                                    size: 18,
+                                    color: app.isDarkMode
+                                        ? const Color(0xFFE0A0B2)
+                                        : kPri,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 10),
-                  ],
+                      Padding(
+                        padding: const EdgeInsets.only(top: 8),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: title('Санал, гомдлын хайрцаг 💌'),
+                            ),
+                            FilledButton.tonalIcon(
+                              style: FilledButton.styleFrom(
+                                foregroundColor: kPri,
+                                backgroundColor: kSoft,
+                                visualDensity: VisualDensity.compact,
+                              ),
+                              onPressed: () async {
+                                final suggestion = await textDialog(
+                                  c,
+                                  'Санал, гомдол (нэрээ нууцлана)',
+                                  'Саналаа бичнэ үү',
+                                );
+                                if (suggestion != null &&
+                                    suggestion.trim().isNotEmpty) {
+                                  app.sug.insert(
+                                    0,
+                                    Suggestion(suggestion.trim(), 0),
+                                  );
+                                  app.change();
+                                }
+                              },
+                              icon: const Icon(Icons.add, size: 18),
+                              label: const Text('Санал бичих'),
+                            ),
+                          ],
+                        ),
+                      ),
+                      SizedBox(
+                        height: 140,
+                        child: ListView.separated(
+                          scrollDirection: Axis.horizontal,
+                          itemCount: app.sug.length,
+                          separatorBuilder: (_, __) =>
+                              const SizedBox(width: 12),
+                          itemBuilder: (context, index) {
+                            final suggestion = app.sug[index];
+                            final voteCount =
+                                suggestion.votes + (suggestion.liked ? 1 : 0);
+                            final cardWidth = (MediaQuery.sizeOf(c).width - 48)
+                                .clamp(280.0, 360.0)
+                                .toDouble();
+                            return Container(
+                              width: cardWidth,
+                              padding: const EdgeInsets.all(14),
+                              decoration: BoxDecoration(
+                                gradient: LinearGradient(
+                                  colors: [
+                                    appSurfaceColor,
+                                    appRaisedSurfaceColor,
+                                  ],
+                                  begin: Alignment.topLeft,
+                                  end: Alignment.bottomRight,
+                                ),
+                                borderRadius: BorderRadius.circular(20),
+                                border: Border.all(color: kSoft),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: kPri.withValues(alpha: 0.07),
+                                    blurRadius: 12,
+                                    offset: const Offset(0, 4),
+                                  ),
+                                ],
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    children: [
+                                      const Icon(
+                                        Icons.lightbulb_outline_rounded,
+                                        color: kPri,
+                                        size: 18,
+                                      ),
+                                      const SizedBox(width: 6),
+                                      Expanded(
+                                        child: Text(
+                                          'Оюутны санал',
+                                          style: TextStyle(
+                                            color: kPri,
+                                            fontSize: 12,
+                                            fontWeight: FontWeight.w800,
+                                          ),
+                                        ),
+                                      ),
+                                      Text(
+                                        '${index + 1}/${app.sug.length}',
+                                        style: TextStyle(
+                                          color: appMutedTextColor,
+                                          fontSize: 11,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 8),
+                                  Expanded(
+                                    child: Text(
+                                      suggestion.text,
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        color: appTextColor,
+                                        fontSize: 14,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ),
+                                  Align(
+                                    alignment: Alignment.centerRight,
+                                    child: ActionChip(
+                                      visualDensity: VisualDensity.compact,
+                                      avatar: AnimatedSwitcher(
+                                        duration:
+                                            const Duration(milliseconds: 220),
+                                        transitionBuilder: (child, animation) =>
+                                            ScaleTransition(
+                                          scale: animation,
+                                          child: child,
+                                        ),
+                                        child: Icon(
+                                          suggestion.liked
+                                              ? Icons.thumb_up
+                                              : Icons.thumb_up_outlined,
+                                          key: ValueKey(suggestion.liked),
+                                          size: 16,
+                                          color: suggestion.liked
+                                              ? Colors.white
+                                              : kPri,
+                                        ),
+                                      ),
+                                      label: AnimatedSwitcher(
+                                        duration:
+                                            const Duration(milliseconds: 220),
+                                        child: Text(
+                                          '$voteCount',
+                                          key: ValueKey(voteCount),
+                                          style: TextStyle(
+                                            color: suggestion.liked
+                                                ? Colors.white
+                                                : kPri,
+                                            fontWeight: FontWeight.w800,
+                                          ),
+                                        ),
+                                      ),
+                                      backgroundColor:
+                                          suggestion.liked ? kPri : kSoft,
+                                      onPressed: () {
+                                        suggestion.liked = !suggestion.liked;
+                                        app.change();
+                                      },
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            );
+                          },
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                    ],
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           );
         },
       );
@@ -596,14 +1159,15 @@ class _BoardTabState extends State<BoardTab> {
                         child: FilterChip(
                           label: Text(item),
                           selected: category == item,
-                          selectedColor: kPri,
+                          selectedColor: appAccentColor,
                           checkmarkColor: Colors.white,
                           labelStyle: TextStyle(
-                            color: category == item ? Colors.white : kInk,
+                            color:
+                                category == item ? Colors.white : appTextColor,
                             fontWeight: FontWeight.w700,
                           ),
                           side: BorderSide(
-                              color: category == item ? kPri : kSoft),
+                              color: category == item ? kPri : appSoftColor),
                           onSelected: (_) => setState(() => category = item),
                         ),
                       ),
@@ -685,7 +1249,7 @@ class _BoardTabState extends State<BoardTab> {
                             padding: const EdgeInsets.symmetric(
                                 horizontal: 10, vertical: 6),
                             decoration: BoxDecoration(
-                              color: kSoft,
+                              color: appSoftColor,
                               borderRadius: BorderRadius.circular(99),
                             ),
                             child: Text(
@@ -742,7 +1306,7 @@ class _BoardTabState extends State<BoardTab> {
                             width: double.infinity,
                             padding: const EdgeInsets.all(10),
                             decoration: BoxDecoration(
-                              color: const Color(0xFFFBF7F8),
+                              color: appRaisedSurfaceColor,
                               borderRadius: BorderRadius.circular(12),
                             ),
                             child: Column(
@@ -811,7 +1375,7 @@ class _BoardTabState extends State<BoardTab> {
                                   ? Icons.favorite
                                   : Icons.favorite_border,
                               size: 18,
-                              color: Colors.redAccent,
+                              color: appAccentColor,
                             ),
                             label: Text('${p.likeCount}'),
                           ),
@@ -875,7 +1439,7 @@ void addPostSheet(BuildContext context) {
           maxHeight: MediaQuery.of(ctx).size.height * .92,
         ),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: appSurfaceColor,
           borderRadius: BorderRadius.circular(28),
           boxShadow: [
             BoxShadow(
@@ -962,8 +1526,8 @@ void addPostSheet(BuildContext context) {
                         Expanded(
                           child: Text(
                             app.me?.name ?? 'Оюутан',
-                            style: const TextStyle(
-                              color: kInk,
+                            style: TextStyle(
+                              color: appTextColor,
                               fontWeight: FontWeight.w700,
                               fontSize: 13,
                             ),
@@ -984,11 +1548,11 @@ void addPostSheet(BuildContext context) {
                     const SizedBox(height: 18),
                     Row(
                       children: [
-                        const Expanded(
+                        Expanded(
                           child: Text(
                             'Ангилал сонгох',
                             style: TextStyle(
-                              color: kInk,
+                              color: appTextColor,
                               fontSize: 13,
                               fontWeight: FontWeight.w800,
                             ),
@@ -1021,13 +1585,15 @@ void addPostSheet(BuildContext context) {
                             selected: category == item,
                             showCheckmark: false,
                             selectedColor: kPri,
-                            backgroundColor: const Color(0xFFFFF5F7),
+                            backgroundColor: appRaisedSurfaceColor,
                             side: BorderSide(
                               color:
                                   category == item ? kPri : kPri.withAlpha(35),
                             ),
                             labelStyle: TextStyle(
-                              color: category == item ? Colors.white : kInk,
+                              color: category == item
+                                  ? Colors.white
+                                  : appTextColor,
                               fontSize: 11,
                               fontWeight: FontWeight.w700,
                             ),
@@ -1043,12 +1609,12 @@ void addPostSheet(BuildContext context) {
                       onChanged: (_) => setM(() {}),
                       decoration: InputDecoration(
                         hintText: 'Юу хуваалцах гэж байгаагаа бичээрэй...',
-                        hintStyle: const TextStyle(
-                          color: Color(0xFF9A8790),
+                        hintStyle: TextStyle(
+                          color: appMutedTextColor,
                           fontSize: 13,
                         ),
                         filled: true,
-                        fillColor: const Color(0xFFFFF9FA),
+                        fillColor: appRaisedSurfaceColor,
                         contentPadding: const EdgeInsets.all(16),
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(17),
@@ -1063,8 +1629,8 @@ void addPostSheet(BuildContext context) {
                           borderSide: const BorderSide(color: kPri, width: 1.4),
                         ),
                         counterText: '${text.text.length} тэмдэгт',
-                        counterStyle: const TextStyle(
-                          color: Colors.black38,
+                        counterStyle: TextStyle(
+                          color: appMutedTextColor,
                           fontSize: 10,
                         ),
                       ),
@@ -1080,13 +1646,13 @@ void addPostSheet(BuildContext context) {
                         height: img == null ? 72 : 150,
                         width: double.infinity,
                         decoration: BoxDecoration(
-                          color: const Color(0xFFFFF5F7),
+                          color: appRaisedSurfaceColor,
                           borderRadius: BorderRadius.circular(16),
                           border: Border.all(color: kPri.withAlpha(38)),
                         ),
                         clipBehavior: Clip.antiAlias,
                         child: img == null
-                            ? const Row(
+                            ? Row(
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
                                   Icon(Icons.add_photo_alternate_outlined,
@@ -1109,7 +1675,7 @@ void addPostSheet(BuildContext context) {
                                       Text(
                                         'Зурагтай нийтлэл илүү анхаарал татна',
                                         style: TextStyle(
-                                          color: Colors.black54,
+                                          color: appMutedTextColor,
                                           fontSize: 10,
                                         ),
                                       ),

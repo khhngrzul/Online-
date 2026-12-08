@@ -24,17 +24,22 @@ class _ProfileTabState extends State<ProfileTab> {
           final myPosts = app.posts.where((p) => p.author == u).toList();
           Widget stat(String n, String l) => Expanded(
                   child: Column(children: [
-                Text(n,
-                    style: const TextStyle(
-                        fontSize: 22,
-                        fontWeight: FontWeight.w800,
-                        color: kDark)),
-                Text(l,
-                    style: const TextStyle(fontSize: 12, color: Colors.black54))
+                Text(
+                  n,
+                  style: TextStyle(
+                    fontSize: 22,
+                    fontWeight: FontWeight.w800,
+                    color: app.isDarkMode ? const Color(0xFFE0A0B2) : kDark,
+                  ),
+                ),
+                Text(
+                  l,
+                  style: TextStyle(fontSize: 12, color: appMutedTextColor),
+                )
               ]));
           Widget row(Item i, String sub) => ListTile(
                 leading: CircleAvatar(
-                  backgroundColor: kSoft,
+                  backgroundColor: appSoftColor,
                   backgroundImage: i.img != null
                       ? MemoryImage(i.img!)
                       : i.imageUrl != null
@@ -513,8 +518,8 @@ void editProfile(BuildContext context) {
             BoxConstraints(maxHeight: MediaQuery.of(ctx).size.height * 0.72),
         padding: EdgeInsets.fromLTRB(
             20, 12, 20, MediaQuery.of(ctx).viewInsets.bottom + 20),
-        decoration: const BoxDecoration(
-          color: Colors.white,
+        decoration: BoxDecoration(
+          color: appSurfaceColor,
           borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
         ),
         child: SingleChildScrollView(
@@ -529,17 +534,19 @@ void editProfile(BuildContext context) {
             ),
             Row(
               children: [
-                const Expanded(
+                Expanded(
                   child: Text(
                     'Профайл засах',
                     style: TextStyle(
-                        fontSize: 20, fontWeight: FontWeight.w800, color: kInk),
+                        fontSize: 20,
+                        fontWeight: FontWeight.w800,
+                        color: appTextColor),
                   ),
                 ),
                 IconButton(
                   onPressed: () => Navigator.pop(ctx),
                   icon: const Icon(Icons.close),
-                  color: Colors.black38,
+                  color: appMutedTextColor,
                 ),
               ],
             ),
@@ -556,10 +563,10 @@ void editProfile(BuildContext context) {
             const SizedBox(height: 10),
             TextField(
                 controller: name,
-                decoration: const InputDecoration(
+                decoration: InputDecoration(
                     labelText: 'Оюутны нэр',
                     filled: true,
-                    fillColor: Color(0xFFF9F9FB),
+                    fillColor: appRaisedSurfaceColor,
                     border: OutlineInputBorder(
                         borderRadius: BorderRadius.all(Radius.circular(14)),
                         borderSide: BorderSide.none))),
@@ -567,10 +574,10 @@ void editProfile(BuildContext context) {
             TextField(
                 controller: bio,
                 maxLines: 2,
-                decoration: const InputDecoration(
+                decoration: InputDecoration(
                     labelText: 'Мэргэжил',
                     filled: true,
-                    fillColor: Color(0xFFF9F9FB),
+                    fillColor: appRaisedSurfaceColor,
                     border: OutlineInputBorder(
                         borderRadius: BorderRadius.all(Radius.circular(14)),
                         borderSide: BorderSide.none))),

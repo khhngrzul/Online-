@@ -8,7 +8,7 @@ import 'student_profile.dart';
 Widget itemPic(Item it, double h, double emoji) => Container(
       height: h,
       width: double.infinity,
-      color: kSoft,
+      color: appSoftColor,
       alignment: Alignment.center,
       child: it.img != null
           ? Image.memory(it.img!,
@@ -136,20 +136,20 @@ class _MarketTabState extends State<MarketTab> {
                     FilterChip(
                         label: const Text('Бүгд'),
                         selected: filter == null,
-                        selectedColor: kPri,
+                        selectedColor: appAccentColor,
                         checkmarkColor: Colors.white,
                         labelStyle: TextStyle(
-                            color: filter == null ? Colors.white : kInk,
+                            color: filter == null ? Colors.white : appTextColor,
                             fontWeight: FontWeight.w700),
                         onSelected: (_) => setState(() => filter = null)),
                     for (final k in Kind.values)
                       FilterChip(
                           label: Text(k.label),
                           selected: filter == k,
-                          selectedColor: kPri,
+                          selectedColor: appAccentColor,
                           checkmarkColor: Colors.white,
                           labelStyle: TextStyle(
-                              color: filter == k ? Colors.white : kInk,
+                              color: filter == k ? Colors.white : appTextColor,
                               fontWeight: FontWeight.w700),
                           onSelected: (_) => setState(() => filter = k)),
                   ]),
@@ -254,7 +254,7 @@ Widget itemCard(BuildContext c, Item it) => InkWell(
                     padding:
                         const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
                     decoration: BoxDecoration(
-                        color: Colors.white,
+                        color: appSurfaceColor,
                         borderRadius: BorderRadius.circular(99)),
                     child: Text(it.kind.label,
                         style: TextStyle(
@@ -265,8 +265,7 @@ Widget itemCard(BuildContext c, Item it) => InkWell(
               const Positioned(
                   right: 8,
                   top: 8,
-                  child:
-                      Icon(Icons.favorite, color: Colors.redAccent, size: 20)),
+                  child: Icon(Icons.favorite, color: appAccentColor, size: 20)),
           ]),
           Expanded(
             child: Padding(
@@ -285,16 +284,16 @@ Widget itemCard(BuildContext c, Item it) => InkWell(
                         padding: const EdgeInsets.symmetric(
                             horizontal: 7, vertical: 3),
                         decoration: BoxDecoration(
-                          color: kSoft,
+                          color: appSoftColor,
                           borderRadius: BorderRadius.circular(99),
                         ),
                         child: Text(
                           it.category.label,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
+                          style: TextStyle(
                               fontSize: 9,
-                              color: kInk,
+                              color: appTextColor,
                               fontWeight: FontWeight.w700),
                         ),
                       ),
@@ -321,8 +320,9 @@ Widget itemCard(BuildContext c, Item it) => InkWell(
                     Text(it.price,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                            color: kDark, fontWeight: FontWeight.w800)),
+                        style: TextStyle(
+                            color: appAccentColor,
+                            fontWeight: FontWeight.w800)),
                   ]),
             ),
           ),
@@ -386,8 +386,10 @@ class ItemPage extends StatelessWidget {
                   style: const TextStyle(
                       fontSize: 24, fontWeight: FontWeight.w800)),
               Text(it.price,
-                  style: const TextStyle(
-                      fontSize: 20, color: kDark, fontWeight: FontWeight.w800)),
+                  style: TextStyle(
+                      fontSize: 20,
+                      color: appAccentColor,
+                      fontWeight: FontWeight.w800)),
               const SizedBox(height: 10),
               Text(it.desc.isEmpty ? 'Тайлбар байхгүй' : it.desc),
               const Divider(height: 32),
@@ -441,54 +443,82 @@ class _ChatsTabState extends State<ChatsTab> {
   @override
   Widget build(BuildContext context) => ListenableBuilder(
         listenable: app,
-        builder: (c, _) => SafeArea(
-          child:
-              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Container(
-              margin: const EdgeInsets.fromLTRB(16, 16, 16, 12),
-              padding: const EdgeInsets.fromLTRB(18, 18, 18, 14),
-              decoration: const BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [kInk, kPri],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                ),
-                borderRadius: BorderRadius.all(Radius.circular(26)),
-              ),
-              child: Row(
-                children: [
-                  const Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Мессеж',
-                          style: TextStyle(
-                              fontSize: 23,
-                              fontWeight: FontWeight.w800,
-                              color: Colors.white),
-                        ),
-                        SizedBox(height: 5),
-                        Text(
-                          'Зарын талаар шуурхай харилцаарай',
-                          style: TextStyle(color: Colors.white70),
-                        ),
-                      ],
+        builder: (c, _) {
+          final students = app.users.values.where((student) {
+            if (student.code == app.me?.code) return false;
+            final query = _studentQuery.trim().toLowerCase();
+            return student.name.toLowerCase().contains(query) ||
+                student.code.toLowerCase().contains(query) ||
+                student.faculty.toLowerCase().contains(query);
+          }).toList()
+            ..sort((first, second) => first.name.compareTo(second.name));
+
+          return SafeArea(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  margin: const EdgeInsets.fromLTRB(16, 16, 16, 12),
+                  padding: const EdgeInsets.fromLTRB(18, 18, 18, 14),
+                  decoration: const BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: [kInk, kPri],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
                     ),
+                    borderRadius: BorderRadius.all(Radius.circular(26)),
                   ),
-                  Container(
-                    width: 42,
-                    height: 42,
-                    padding: const EdgeInsets.all(4),
-                    decoration: const BoxDecoration(
-                        color: Colors.white, shape: BoxShape.circle),
-                    child: ClipOval(
-                      child: Image.network(
-                        'https://cdn.greensoft.mn/uploads/site/883/photos/block/38857_20201027152420_ab74ab6c05f0982361cae703d98810e9.png',
-                        fit: BoxFit.cover,
-                        errorBuilder: (_, __, ___) =>
-                            const Icon(Icons.school, color: kPri),
+                  child: Row(
+                    children: [
+                      const Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Мессеж',
+                              style: TextStyle(
+                                  fontSize: 23,
+                                  fontWeight: FontWeight.w800,
+                                  color: Colors.white),
+                            ),
+                            SizedBox(height: 5),
+                            Text(
+                              'Оюутнуудтайгаа шууд холбогдоорой',
+                              style: TextStyle(color: Colors.white70),
+                            ),
+                          ],
+                        ),
                       ),
+                      Container(
+                        width: 42,
+                        height: 42,
+                        padding: const EdgeInsets.all(4),
+                        decoration: const BoxDecoration(
+                            color: Colors.white, shape: BoxShape.circle),
+                        child: ClipOval(
+                          child: Image.network(
+                            'https://cdn.greensoft.mn/uploads/site/883/photos/block/38857_20201027152420_ab74ab6c05f0982361cae703d98810e9.png',
+                            fit: BoxFit.cover,
+                            errorBuilder: (_, __, ___) =>
+                                const Icon(Icons.school, color: kPri),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                  child: SearchBar(
+                    key: const ValueKey('chat-student-search'),
+                    hintText: 'Оюутан хайх...',
+                    leading: const Icon(Icons.person_search_rounded),
+                    onChanged: (value) => setState(() => _studentQuery = value),
+                    backgroundColor:
+                        WidgetStatePropertyAll(appRaisedSurfaceColor),
+                    elevation: const WidgetStatePropertyAll(0),
+                    padding: const WidgetStatePropertyAll(
+                      EdgeInsets.symmetric(horizontal: 14),
                     ),
                   ),
                 ],
@@ -551,7 +581,7 @@ class _ChatsTabState extends State<ChatsTab> {
                               ],
                             ),
             ),
-          ]),
-        ),
+          );
+        },
       );
 }

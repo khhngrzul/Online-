@@ -15,19 +15,52 @@ void main() => runApp(const CampusApp());
 class CampusApp extends StatelessWidget {
   const CampusApp({super.key});
   @override
-  Widget build(BuildContext context) => MaterialApp(
-        debugShowCheckedModeBanner: false,
-        title: 'Campus Hub',
-        themeMode: ThemeMode.light,
-        theme: ThemeData(
+  Widget build(BuildContext context) => ValueListenableBuilder<bool>(
+        valueListenable: app.darkMode,
+        builder: (_, isDarkMode, __) => MaterialApp(
+          debugShowCheckedModeBanner: false,
+          title: 'Campus Hub',
+          themeMode: isDarkMode ? ThemeMode.dark : ThemeMode.light,
+          theme: ThemeData(
             useMaterial3: true,
-            brightness: Brightness.light,
-            colorSchemeSeed: kPri,
-            scaffoldBackgroundColor: const Color(0xFFFFF8F9)),
-        home: ListenableBuilder(
+            colorScheme: ColorScheme.fromSeed(
+              seedColor: kPri,
+              brightness: Brightness.light,
+            ).copyWith(
+              primary: kPri,
+              secondary: kAcc,
+              surface: const Color(0xFFFFFCFD),
+              onSurface: kInk,
+            ),
+            scaffoldBackgroundColor: const Color(0xFFFFF8F9),
+            appBarTheme: const AppBarTheme(
+              backgroundColor: Color(0xFFFFF8F9),
+              foregroundColor: kInk,
+            ),
+          ),
+          darkTheme: ThemeData(
+            useMaterial3: true,
+            colorScheme: ColorScheme.fromSeed(
+              seedColor: const Color(0xFFB96882),
+              brightness: Brightness.dark,
+            ).copyWith(
+              primary: const Color(0xFFE0A0B2),
+              secondary: const Color(0xFFC67B91),
+              surface: const Color(0xFF291B22),
+              onSurface: const Color(0xFFF8EAF0),
+            ),
+            scaffoldBackgroundColor: const Color(0xFF1B1116),
+            appBarTheme: const AppBarTheme(
+              backgroundColor: Color(0xFF1B1116),
+              foregroundColor: Color(0xFFF8EAF0),
+            ),
+          ),
+          home: ListenableBuilder(
             listenable: app,
             builder: (_, __) =>
-                app.me == null ? const SchoolLoginScreen() : const Shell()),
+                app.me == null ? const SchoolLoginScreen() : const Shell(),
+          ),
+        ),
       );
 }
 
@@ -361,6 +394,10 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
     return Scaffold(
       body: tabs[idx],
       floatingActionButton: switch (idx) {
+        0 => AssistantFab(
+            key: const ValueKey('home-help'),
+            onPressed: () => showHelpCenter(context),
+          ),
         1 => FloatingActionButton.extended(
             backgroundColor: kAcc,
             foregroundColor: Colors.white,
