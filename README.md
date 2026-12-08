@@ -14,7 +14,7 @@ Flutter болон Python суулгасан байна.
    $env:DEBUG = "true"
    python manage.py runserver 0.0.0.0:8000
    ```
-   `$env:DEBUG = "true"`-г сервер асаадаг яг тэр terminal дээр runserver-ээс өмнө ажиллуулна. Шинэ оюутны эрхийг аппын **Бүртгүүлэх** хэсгээс үүсгэнэ.
+   `$env:DEBUG = "true"`-г зөвхөн локал хөгжүүлэлтийн сервер асаахдаа, runserver-ээс өмнө серверийнхээ terminal дээр ажиллуулна. Энэ нь `backend/media/` дахь зурагнуудыг локалд үзүүлэхэд хэрэгтэй; production дээр `DEBUG`-г `false` байлгаж, зурагт тусгай static/media storage ашиглана. Шинэ оюутны эрхийг аппын **Бүртгүүлэх** хэсгээс үүсгэнэ.
 2. Өөр terminal дээр Flutter-ийг асаана:
    ```powershell
    flutter pub get
@@ -26,17 +26,25 @@ Flutter болон Python суулгасан байна.
 
 ## Өгөгдөл ба API
 
-Зарын жагсаалт, ангилал, зурагтай зар нэмэх/устгах үйлдэл Django API-тай холбогдоно:
+Зар, самбарын нийтлэл, профайлын зураг болон чат Django backend-д хадгалагдана. Зурагнууд `backend/media/` хавтаст хадгалагддаг; локал `runserver`-ээр тэдгээрийг үзүүлэхийн тулд дээрх `DEBUG=true` тохиргоотой асаана.
 
 - `GET/POST /api/items/`
 - `DELETE /api/items/<id>/`
 - `GET /api/categories/`
+- `GET/POST /api/posts/` — нийтлэхэд JWT шаардлагатай
+- `POST /api/posts/<id>/like/` — like/unlike; JWT шаардлагатай
+- `GET/POST /api/posts/<id>/comments/` — сэтгэгдэл унших/бичих; бичихэд JWT шаардлагатай
+- `GET /api/messages/?with=<оюутны-код>` — хоёр талын чат
+- `POST /api/messages/` — `recipient_code`, `text`; JWT шаардлагатай
+- `GET /api/messages/conversations/` — нэвтэрсэн оюутны чатууд
+- `GET /api/notifications/` — тухайн оюутны мэдэгдлүүд
+- `POST /api/notifications/mark_read/` — мэдэгдлүүдийг уншсан болгох
 - `POST /api/auth/register/`
 - `POST /api/auth/login/` — JWT access/refresh токен буцаана
 - `POST /api/auth/token/refresh/`
-- `GET /api/auth/me/` — `Authorization: Bearer <access>` шаардлагатай
+- `GET/PATCH /api/auth/me/` — профайлын зураг солиход JWT шаардлагатай
 
-Backend анх ажиллахад migration нь ангилал болон жишээ зар үүсгэнэ. Бүртгүүлэхдээ оюутны код, нэр, утас, и-мэйл, курс, тэнхим болон 8-аас дээш тэмдэгттэй нууц үг оруулна. Самбарын нийтлэл, чат, таалагдсан зар одоогоор Flutter-ийн local state-д хэвээр; эдгээр нь backend-д синк хийгдээгүй.
+Backend анх ажиллахад migration нь ангилал болон жишээ зар үүсгэнэ. Бүртгүүлэхдээ оюутны код, нэр, утас, и-мэйл, курс, тэнхим болон 8-аас дээш тэмдэгттэй нууц үг оруулна. Чатын дэлгэц нээлттэй үед мессежийг хоёр секунд тутам, апп нээлттэй үед мэдэгдлийг зургаан секунд тутам шалгана. Энэ нь апп доторх мэдэгдэл; апп хаалттай үед Android/iOS системийн push мэдэгдэл илгээх тохиргоо хийгдээгүй.
 
 ## Бүтэц
 ```
@@ -46,6 +54,8 @@ lib/
   api_service.dart Django REST API хүсэлтүүд
   nevtreh.dart    нэвтрэх / бүртгүүлэх (оюутны код)
   nuur.dart       нүүр + самбар
-  zar_chat.dart   зар, зарын дэлгэрэнгүй, зар нэмэх, чат
+  zar_chat.dart   зар, зарын дэлгэрэнгүй, зар нэмэх, чатын жагсаалт
+  chat_page.dart  хоёр оюутны чат
+  notifications.dart мэдэгдлийн жагсаалт
   profile.dart    профайл + профайл засах
 ```
