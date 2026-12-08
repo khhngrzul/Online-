@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:liquid_bottom_nav_bar/liquid_bottom_nav_bar.dart';
-import 'chat_page.dart';
+import 'chat_page.dart' as direct_chat;
 import 'models.dart';
 import 'notifications.dart';
 import 'nevtreh.dart';
@@ -73,6 +73,7 @@ class Shell extends StatefulWidget {
 
 class _ShellState extends State<Shell> with WidgetsBindingObserver {
   int idx = 0;
+  final _profileDestinationKey = GlobalKey();
   Timer? _notificationTimer;
   Timer? _conversationTimer;
   Timer? _presenceTimer;
@@ -334,7 +335,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
       if (actor == null) return;
       await Navigator.push(
         context,
-        MaterialPageRoute(builder: (_) => ChatPage(actor)),
+        MaterialPageRoute(builder: (_) => direct_chat.ChatPage(actor)),
       );
     } else {
       _pendingBoardPostId = notification.postId;
@@ -382,7 +383,11 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) {
     final tabs = [
-      HomeTab(onOpenNotifications: _openNotifications),
+      HomeTab(
+        onOpenTab: _selectTab,
+        profileDestinationKey: _profileDestinationKey,
+        onOpenNotifications: _openNotifications,
+      ),
       const MarketTab(),
       BoardTab(
         key: ValueKey(_boardFocusVersion),
@@ -418,6 +423,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
       bottomNavigationBar: ListenableBuilder(
         listenable: app,
         builder: (_, __) => LiquidBottomNavBar(
+          key: _profileDestinationKey,
           currentIndex: idx,
           items: _baseItems,
           onTap: _selectTab,
