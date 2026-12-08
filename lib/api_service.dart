@@ -160,7 +160,7 @@ class ApiService {
   }
 
   Future<List<Map<String, dynamic>>> fetchItems() async {
-    final response = await _client.get(_endpoint('items')).timeout(_timeout);
+    final response = await _authenticatedGet(_endpoint('items'));
     final data = _decodeResponse(response);
     final results = data is List
         ? data
@@ -189,6 +189,96 @@ class ApiService {
     return data.cast<Map<String, dynamic>>();
   }
 
+  Future<Map<String, dynamic>> toggleItemFavorite(int itemId) async {
+    final response = await _authenticatedPost(
+      _endpoint('items/$itemId/favorite'),
+      const {},
+    );
+    final data = _decodeResponse(response);
+    if (data is! Map<String, dynamic> || data['is_favorite'] is! bool) {
+      throw const ApiException('Хадгалсан зарын хариу буруу форматтай байна.');
+    }
+    return data;
+  }
+
+  Future<List<Map<String, dynamic>>> fetchPosts() async {
+    final response = await _authenticatedGet(_endpoint('posts'));
+    final data = _decodeResponse(response);
+    final results = data is List
+        ? data
+        : data is Map<String, dynamic>
+            ? data['results']
+            : null;
+    if (results is! List) {
+      throw const ApiException('Самбарын нийтлэлийн формат буруу байна.');
+    }
+    return results.cast<Map<String, dynamic>>();
+  }
+
+  Future<Map<String, dynamic>> togglePostLike(int postId) async {
+    final response = await _authenticatedPost(
+      _endpoint('posts/$postId/like'),
+      const {},
+    );
+    final data = _decodeResponse(response);
+    if (data is! Map<String, dynamic>) {
+      throw const ApiException('Like-ийн хариу буруу форматтай байна.');
+    }
+    return data;
+  }
+
+  Future<Map<String, dynamic>> addPostComment({
+    required int postId,
+    required String text,
+  }) async {
+    final response = await _authenticatedPost(
+      _endpoint('posts/$postId/comments'),
+      {'text': text},
+    );
+    final data = _decodeResponse(response);
+    if (data is! Map<String, dynamic>) {
+      throw const ApiException('Сэтгэгдлийн хариу буруу форматтай байна.');
+    }
+    return data;
+  }
+
+  Future<List<Map<String, dynamic>>> fetchNotifications() async {
+    final response = await _authenticatedGet(_endpoint('notifications'));
+    final data = _decodeResponse(response);
+    final results = data is List
+        ? data
+        : data is Map<String, dynamic>
+            ? data['results']
+            : null;
+    if (results is! List) {
+      throw const ApiException('Мэдэгдлийн формат буруу байна.');
+    }
+    return results.cast<Map<String, dynamic>>();
+  }
+
+  Future<Set<String>> sendPresenceHeartbeat() async {
+    final response = await _authenticatedPost(
+      _endpoint('auth/presence'),
+      const {},
+    );
+    final data = _decodeResponse(response);
+    if (data is! Map<String, dynamic> || data['online_codes'] is! List) {
+      throw const ApiException('Идэвхийн төлөвийн формат буруу байна.');
+    }
+    return (data['online_codes'] as List).whereType<String>().toSet();
+  }
+
+  Future<List<Map<String, dynamic>>> searchStudents(String query) async {
+    final response = await _authenticatedGet(
+      _endpoint('auth/students', {'search': query}),
+    );
+    final data = _decodeResponse(response);
+    if (data is! List) {
+      throw const ApiException('Оюутны хайлтын үр дүн буруу форматтай байна.');
+    }
+    return data.cast<Map<String, dynamic>>();
+  }
+
   Future<Map<String, String>> fetchSchoolInfo(String question) async {
     final response = await _client
         .get(
@@ -208,6 +298,89 @@ class ApiService {
     };
   }
 
+  Future<void> markNotificationsRead() async {
+    final response = await _authenticatedPost(
+      _endpoint('notifications/mark_read'),
+      const {},
+    );
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      _decodeResponse(response);
+    }
+  }
+
+  Future<Map<String, dynamic>> createPost({
+    required String text,
+    required String category,
+    Uint8List? image,
+  }) async {
+    final response = await _sendMultipart(() {
+      final request = _authenticatedMultipart('posts');
+      request.fields.addAll({'text': text, 'category': category});
+      if (image != null) {
+        request.files.add(
+          http.MultipartFile.fromBytes('image', image, filename: 'post.jpg'),
+        );
+      }
+      return request;
+    });
+    final data = _decodeResponse(response);
+    if (data is! Map<String, dynamic>) {
+      throw const ApiException('Шинэ нийтлэлийн хариу буруу форматтай байна.');
+    }
+    return data;
+  }
+
+  Future<List<Map<String, dynamic>>> fetchConversations() async {
+    final response =
+        await _authenticatedGet(_endpoint('messages/conversations'));
+    final data = _decodeResponse(response);
+    if (data is! List) {
+      throw const ApiException('Чатын жагсаалтын формат буруу байна.');
+    }
+    return data.cast<Map<String, dynamic>>();
+  }
+
+  Future<List<Map<String, dynamic>>> fetchMessages(String otherCode) async {
+    final response = await _authenticatedGet(
+      _endpoint('messages', {'with': otherCode}),
+    );
+    final data = _decodeResponse(response);
+    if (data is! List) {
+      throw const ApiException('Мессежийн формат буруу байна.');
+    }
+    return data.cast<Map<String, dynamic>>();
+  }
+
+  Future<Map<String, dynamic>> sendMessage({
+    required String recipientCode,
+    required String text,
+  }) async {
+    final response = await _authenticatedPost(
+      _endpoint('messages'),
+      {'recipient_code': recipientCode, 'text': text},
+    );
+    final data = _decodeResponse(response);
+    if (data is! Map<String, dynamic>) {
+      throw const ApiException('Мессежийн хариу буруу форматтай байна.');
+    }
+    return data;
+  }
+
+  Future<Map<String, dynamic>> updateProfileImage(Uint8List image) async {
+    final response = await _sendMultipart(() {
+      final request = _authenticatedMultipart('auth/me', method: 'PATCH');
+      request.files.add(
+        http.MultipartFile.fromBytes('image', image, filename: 'profile.jpg'),
+      );
+      return request;
+    });
+    final data = _decodeResponse(response);
+    if (data is! Map<String, dynamic>) {
+      throw const ApiException('Профайлын зураг хадгалсан хариу буруу байна.');
+    }
+    return data;
+  }
+
   Future<Map<String, dynamic>> createItem({
     required String title,
     required String description,
@@ -217,23 +390,23 @@ class ApiService {
     required int categoryId,
     required Uint8List image,
   }) async {
-    final request = http.MultipartRequest('POST', _endpoint('items'));
-    request.fields.addAll({
-      'title': title,
-      'description': description,
-      'price': price,
-      'kind': kind,
-      'owner_name': ownerName,
-      'category': '$categoryId',
-      'location': '',
-      'phone': '',
+    final response = await _sendMultipart(() {
+      final request = _authenticatedMultipart('items');
+      request.fields.addAll({
+        'title': title,
+        'description': description,
+        'price': price,
+        'kind': kind,
+        'owner_name': ownerName,
+        'category': '$categoryId',
+        'location': '',
+        'phone': '',
+      });
+      request.files.add(
+        http.MultipartFile.fromBytes('image', image, filename: 'listing.jpg'),
+      );
+      return request;
     });
-    request.files.add(
-      http.MultipartFile.fromBytes('image', image, filename: 'listing.jpg'),
-    );
-
-    final streamed = await _client.send(request).timeout(_timeout);
-    final response = await http.Response.fromStream(streamed);
     final data = _decodeResponse(response);
     if (data is! Map<String, dynamic>) {
       throw const ApiException('Шинэ зарын хариу буруу форматтай байна.');
@@ -241,12 +414,67 @@ class ApiService {
     return data;
   }
 
+  http.MultipartRequest _authenticatedMultipart(
+    String path, {
+    String method = 'POST',
+  }) {
+    final request = http.MultipartRequest(method, _endpoint(path));
+    request.headers.addAll({
+      'Accept': 'application/json',
+      if (_accessToken != null) 'Authorization': 'Bearer $_accessToken',
+    });
+    return request;
+  }
+
+  Future<http.Response> _sendMultipart(
+    http.MultipartRequest Function() createRequest,
+  ) async {
+    var streamed = await _client.send(createRequest()).timeout(_timeout);
+    var response = await http.Response.fromStream(streamed);
+    if (response.statusCode == 401 && await _refreshAccessToken()) {
+      streamed = await _client.send(createRequest()).timeout(_timeout);
+      response = await http.Response.fromStream(streamed);
+    }
+    return response;
+  }
+
+  Future<http.Response> _authenticatedGet(Uri uri) async {
+    var response = await _client.get(uri, headers: _headers).timeout(_timeout);
+    if (response.statusCode == 401 && await _refreshAccessToken()) {
+      response = await _client.get(uri, headers: _headers).timeout(_timeout);
+    }
+    return response;
+  }
+
+  Future<http.Response> _authenticatedPost(
+    Uri uri,
+    Map<String, String> body,
+  ) async {
+    var response = await _client
+        .post(uri, headers: _headers, body: jsonEncode(body))
+        .timeout(_timeout);
+    if (response.statusCode == 401 && await _refreshAccessToken()) {
+      response = await _client
+          .post(uri, headers: _headers, body: jsonEncode(body))
+          .timeout(_timeout);
+    }
+    return response;
+  }
+
   Future<void> deleteItem(int id) async {
-    final response =
-        await _client.delete(_endpoint('items/$id')).timeout(_timeout);
+    final response = await _authenticatedDelete(_endpoint('items/$id'));
     if (response.statusCode < 200 || response.statusCode >= 300) {
       _decodeResponse(response);
     }
+  }
+
+  Future<http.Response> _authenticatedDelete(Uri uri) async {
+    var response =
+        await _client.delete(uri, headers: _headers).timeout(_timeout);
+    if (response.statusCode == 401 && await _refreshAccessToken()) {
+      response = await _client.delete(uri, headers: _headers).timeout(_timeout);
+    }
+    return response;
   }
 
   dynamic _decodeResponse(http.Response response) {

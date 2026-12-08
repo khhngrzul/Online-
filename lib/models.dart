@@ -99,6 +99,8 @@ class User {
   String name, code, pass, faculty, bio;
   int year;
   Uint8List? img;
+  String? imageUrl;
+  bool? isOnline;
   User(this.name, this.code, this.pass, this.faculty, this.year,
       [this.bio = '']);
 }
@@ -111,6 +113,7 @@ class Item {
   Uint8List? img;
   String? imageUrl;
   int? backendId;
+  bool isFavorite = false;
   Item(this.name, this.desc, this.price, this.emoji, this.kind, this.owner,
       [this.img,
       this.category = ItemCategory.electronics,
@@ -124,11 +127,14 @@ class Post {
   Uint8List? img;
   String? imageUrl;
   String category;
+  final int? backendId;
+  int likeCount = 0;
+  bool likedByMe = false;
   bool showAllComments = false;
   final likes = <User>{};
   final comments = <(User, String)>[];
   Post(this.author, this.text,
-      [this.img, this.imageUrl, this.category = 'Бусад']);
+      [this.img, this.imageUrl, this.category = 'Бусад', this.backendId]);
 }
 
 class Suggestion {
@@ -146,7 +152,41 @@ class Job {
 class Msg {
   final bool mine;
   final String text;
-  Msg(this.mine, this.text);
+  final DateTime? createdAt;
+  Msg(this.mine, this.text, [this.createdAt]);
+}
+
+class ChatThread {
+  final User other;
+  final String lastMessage;
+  final DateTime? updatedAt;
+  const ChatThread(this.other, this.lastMessage, this.updatedAt);
+}
+
+class AppNotification {
+  final int id;
+  final String kind;
+  final String text;
+  final String actorCode;
+  final String actorName;
+  final String? actorImage;
+  final int? postId;
+  final String? postImage;
+  final DateTime? createdAt;
+  bool isRead;
+
+  AppNotification({
+    required this.id,
+    required this.kind,
+    required this.text,
+    required this.actorCode,
+    required this.actorName,
+    required this.actorImage,
+    required this.postId,
+    required this.postImage,
+    required this.createdAt,
+    required this.isRead,
+  });
 }
 
 const campusTips = [
@@ -196,11 +236,32 @@ class AppState extends ChangeNotifier {
   final saved = <int>{};
   final joinedClubs = <String>{};
   final chats = <String, List<Msg>>{};
+  final chatThreads = <ChatThread>[];
+  final notifications = <AppNotification>[];
+  final studentSearchResults = <User>[];
+  final _likingPostIds = <int>{};
+  final _loadingMessageCodes = <String>{};
   User? me;
   bool itemsLoading = false;
   bool itemsLoaded = false;
   final darkMode = ValueNotifier<bool>(false);
   String? itemsError;
+  bool postsLoading = false;
+  bool postsLoaded = false;
+  String? postsError;
+  bool conversationsLoading = false;
+  bool conversationsLoaded = false;
+  String? conversationsError;
+  bool notificationsLoading = false;
+  bool notificationsLoaded = false;
+  String? notificationsError;
+  bool presenceLoading = false;
+  String? presenceError;
+  bool studentSearchLoading = false;
+  String? studentSearchError;
+  int _studentSearchRequestId = 0;
+  int get unreadNotificationCount =>
+      notifications.where((notification) => !notification.isRead).length;
   Map<String, int> _categoryIds = {};
   int campusTipIdx = 0, quoteIdx = DateTime.now().day;
   String homeJobFilter = 'Бүгд';
@@ -215,30 +276,10 @@ class AppState extends ChangeNotifier {
     for (final u in [a, t, n, d]) {
       users[u.code] = u;
     }
-    posts.addAll([
-      Post(
-          t,
-          'Алгоритмын шалгалтын материал хэнд байна?',
-          null,
-          'https://images.unsplash.com/photo-1456513080510-7bf3a84b82f8?auto=format&fit=crop&w=800&q=80',
-          'Материал'),
-      Post(
-          n,
-          'Өгөгдлийн шалгалт цуг бэлдэх хүүхэд байна уу?',
-          null,
-          'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=800&q=80',
-          'Шалгалт'),
-    ]);
     sug.addAll([
       Suggestion('Сургуулийн энд тэнд битгий юм наагаад бай', 34),
       Suggestion('Шалгалтын хувиараа сунгая', 21)
     ]);
-    chats.addAll({
-      'Анударь': [
-        Msg(false, 'hi nom sonirhoh uu '),
-        Msg(true, 'za une ni hed ve?'),
-      ],
-    });
   }
 
   Future<void> loadItems({bool force = false}) async {
@@ -252,6 +293,9 @@ class AppState extends ChangeNotifier {
       items
         ..clear()
         ..addAll(data.map(_itemFromApi));
+      favs
+        ..clear()
+        ..addAll(items.where((item) => item.isFavorite));
       itemsLoaded = true;
     } on Exception catch (error) {
       itemsError = error.toString();
@@ -259,6 +303,357 @@ class AppState extends ChangeNotifier {
       itemsLoading = false;
       notifyListeners();
     }
+  }
+
+  Future<void> loadPosts({bool force = false}) async {
+    if (postsLoading || (postsLoaded && !force)) return;
+    postsLoading = true;
+    postsError = null;
+    notifyListeners();
+    try {
+      final data = await _api.fetchPosts();
+      posts.removeWhere((post) => post.backendId != null);
+      posts.insertAll(0, data.map(_postFromApi));
+      postsLoaded = true;
+    } on Exception catch (error) {
+      postsError = error.toString();
+    } finally {
+      postsLoading = false;
+      notifyListeners();
+    }
+  }
+
+  Future<Post> createPost({
+    required String text,
+    required String category,
+    Uint8List? image,
+  }) async {
+    if (me == null) {
+      throw const ApiException('Нийтлэл нэмэхийн тулд нэвтэрнэ үү.');
+    }
+    final data = await _api.createPost(
+      text: text,
+      category: category,
+      image: image,
+    );
+    final post = _postFromApi(data);
+    posts.insert(0, post);
+    postsLoaded = true;
+    notifyListeners();
+    return post;
+  }
+
+  Post _postFromApi(Map<String, dynamic> data) {
+    final name = data['author_name'] as String? ?? 'Оюутан';
+    final code = data['author_code'] as String? ?? 'remote-$name';
+    final department = data['department'] as String? ?? '';
+    final course = data['course'] as String? ?? '';
+    final year =
+        int.tryParse(RegExp(r'\d+').firstMatch(course)?.group(0) ?? '') ?? 1;
+    User author;
+    if (me != null && me!.code == code) {
+      author = me!;
+    } else {
+      author = users.putIfAbsent(
+        code,
+        () => User(name, code, '', department, year),
+      );
+      author
+        ..name = name
+        ..faculty = department
+        ..year = year;
+    }
+
+    final image = data['image'] as String?;
+    final post = Post(
+      author,
+      data['text'] as String? ?? '',
+      null,
+      image == null || image.isEmpty ? null : image,
+      data['category'] as String? ?? 'Бусад',
+      data['id'] as int?,
+    );
+    post
+      ..likeCount = data['like_count'] as int? ?? 0
+      ..likedByMe = data['liked_by_me'] as bool? ?? false;
+    if (post.likedByMe && me != null) post.likes.add(me!);
+
+    final comments = data['comments'];
+    if (comments is List) {
+      for (final entry in comments.whereType<Map<String, dynamic>>()) {
+        final commenter = _userForCode(
+          entry['author_code'] as String? ?? '',
+          entry['author_name'] as String? ?? 'Оюутан',
+        );
+        post.comments.add((commenter, entry['text'] as String? ?? ''));
+      }
+    }
+    return post;
+  }
+
+  User _userForCode(String code, String name) {
+    if (me != null && me!.code == code) return me!;
+    return users.putIfAbsent(code, () => User(name, code, '', '', 1))
+      ..name = name;
+  }
+
+  Future<void> togglePostLike(Post post) async {
+    final postId = post.backendId;
+    if (postId != null) {
+      if (!_likingPostIds.add(postId)) return;
+      try {
+        final result = await _api.togglePostLike(postId);
+        post
+          ..likedByMe = result['liked'] as bool? ?? false
+          ..likeCount = result['like_count'] as int? ?? post.likeCount;
+        if (me != null) {
+          post.likedByMe ? post.likes.add(me!) : post.likes.remove(me);
+        }
+      } finally {
+        _likingPostIds.remove(postId);
+      }
+    } else {
+      if (me == null) {
+        throw const ApiException('Like дарахын тулд нэвтэрнэ үү.');
+      }
+      post.likedByMe = !post.likedByMe;
+      post.likeCount += post.likedByMe ? 1 : -1;
+      post.likedByMe ? post.likes.add(me!) : post.likes.remove(me);
+    }
+    notifyListeners();
+  }
+
+  Future<void> addPostComment(Post post, String text) async {
+    final user = me;
+    if (user == null) {
+      throw const ApiException('Сэтгэгдэл бичихийн тулд нэвтэрнэ үү.');
+    }
+    final postId = post.backendId;
+    if (postId == null) {
+      post.comments.add((user, text));
+    } else {
+      final result = await _api.addPostComment(postId: postId, text: text);
+      final author = _userForCode(
+        result['author_code'] as String? ?? user.code,
+        result['author_name'] as String? ?? user.name,
+      );
+      post.comments.add((author, result['text'] as String? ?? text));
+    }
+    notifyListeners();
+  }
+
+  Future<void> loadNotifications({bool force = false}) async {
+    if (notificationsLoading || (notificationsLoaded && !force)) return;
+    notificationsLoading = true;
+    notificationsError = null;
+    notifyListeners();
+    try {
+      final data = await _api.fetchNotifications();
+      notifications
+        ..clear()
+        ..addAll(data.map((entry) => AppNotification(
+              id: entry['id'] as int,
+              kind: entry['kind'] as String? ?? '',
+              text: entry['text'] as String? ?? '',
+              actorCode: entry['actor_code'] as String? ?? '',
+              actorName: entry['actor_name'] as String? ?? 'Оюутан',
+              actorImage: entry['actor_image'] as String?,
+              postId: entry['post_id'] as int?,
+              postImage: entry['post_image'] as String?,
+              createdAt: DateTime.tryParse(
+                entry['created_at'] as String? ?? '',
+              ),
+              isRead: entry['is_read'] as bool? ?? false,
+            )));
+      notificationsLoaded = true;
+    } on Exception catch (error) {
+      notificationsError = error.toString();
+    } finally {
+      notificationsLoading = false;
+      notifyListeners();
+    }
+  }
+
+  Future<void> markNotificationsRead() async {
+    await _api.markNotificationsRead();
+    for (final notification in notifications) {
+      notification.isRead = true;
+    }
+    notifyListeners();
+  }
+
+  Future<void> refreshPresence() async {
+    if (me == null || presenceLoading) return;
+    presenceLoading = true;
+    presenceError = null;
+    try {
+      final onlineCodes = await _api.sendPresenceHeartbeat();
+      for (final user in users.values) {
+        user.isOnline = onlineCodes.contains(user.code);
+      }
+    } on Exception catch (error) {
+      presenceError = error.toString();
+    } finally {
+      presenceLoading = false;
+      notifyListeners();
+    }
+  }
+
+  Future<void> searchStudents(String query) async {
+    final requestId = ++_studentSearchRequestId;
+    studentSearchLoading = true;
+    studentSearchError = null;
+    notifyListeners();
+    try {
+      final data = await _api.searchStudents(query);
+      if (requestId != _studentSearchRequestId) return;
+      studentSearchResults
+        ..clear()
+        ..addAll(data.map((entry) {
+          final code = entry['student_code'] as String? ?? '';
+          final name = entry['name'] as String? ?? code;
+          final user = _userForCode(code, name)
+            ..faculty = entry['department'] as String? ?? ''
+            ..year = int.tryParse(
+                  RegExp(r'\d+')
+                          .firstMatch(entry['course'] as String? ?? '')
+                          ?.group(0) ??
+                      '',
+                ) ??
+                1
+            ..imageUrl = entry['image'] as String?
+            ..isOnline = entry['is_online'] as bool?;
+          return user;
+        }));
+    } on Exception catch (error) {
+      if (requestId == _studentSearchRequestId) {
+        studentSearchError = error.toString();
+      }
+    } finally {
+      if (requestId == _studentSearchRequestId) {
+        studentSearchLoading = false;
+        notifyListeners();
+      }
+    }
+  }
+
+  void clearStudentSearchResults() {
+    _studentSearchRequestId++;
+    studentSearchResults.clear();
+    studentSearchLoading = false;
+    studentSearchError = null;
+    notifyListeners();
+  }
+
+  Future<void> loadConversations({bool force = false}) async {
+    if (conversationsLoading || (conversationsLoaded && !force)) return;
+    conversationsLoading = true;
+    conversationsError = null;
+    notifyListeners();
+    try {
+      final data = await _api.fetchConversations();
+      chatThreads
+        ..clear()
+        ..addAll(data.map((entry) {
+          final other = _chatUserFromApi(entry);
+          final updatedAt = DateTime.tryParse(
+            entry['created_at'] as String? ?? '',
+          );
+          return ChatThread(
+            other,
+            entry['last_message'] as String? ?? '',
+            updatedAt,
+          );
+        }));
+      conversationsLoaded = true;
+    } on Exception catch (error) {
+      conversationsError = error.toString();
+    } finally {
+      conversationsLoading = false;
+      notifyListeners();
+    }
+  }
+
+  Future<void> loadMessages(User other, {bool force = false}) async {
+    if (_loadingMessageCodes.contains(other.code) ||
+        (!force && chats.containsKey(other.code))) {
+      return;
+    }
+    _loadingMessageCodes.add(other.code);
+    try {
+      final data = await _api.fetchMessages(other.code);
+      chats[other.code] = data.map((entry) {
+        return Msg(
+          entry['sender_code'] == me?.code,
+          entry['text'] as String? ?? '',
+          DateTime.tryParse(entry['created_at'] as String? ?? ''),
+        );
+      }).toList();
+      notifyListeners();
+    } finally {
+      _loadingMessageCodes.remove(other.code);
+    }
+  }
+
+  Future<void> sendMessage(User other, String text) async {
+    if (me == null) {
+      throw const ApiException('Мессеж бичихийн тулд нэвтэрнэ үү.');
+    }
+    final data = await _api.sendMessage(
+      recipientCode: other.code,
+      text: text,
+    );
+    final messages = chats.putIfAbsent(other.code, () => []);
+    messages.add(
+      Msg(
+        data['sender_code'] == me!.code,
+        data['text'] as String? ?? text,
+        DateTime.tryParse(data['created_at'] as String? ?? ''),
+      ),
+    );
+    chatThreads.removeWhere((thread) => thread.other.code == other.code);
+    chatThreads.insert(
+      0,
+      ChatThread(
+        other,
+        data['text'] as String? ?? text,
+        DateTime.tryParse(data['created_at'] as String? ?? ''),
+      ),
+    );
+    conversationsLoaded = true;
+    notifyListeners();
+  }
+
+  User _chatUserFromApi(Map<String, dynamic> data) {
+    final code = data['student_code'] as String? ?? '';
+    final name = data['name'] as String? ?? code;
+    final department = data['department'] as String? ?? '';
+    final course = data['course'] as String? ?? '';
+    final year =
+        int.tryParse(RegExp(r'\d+').firstMatch(course)?.group(0) ?? '') ?? 1;
+    if (me != null && me!.code == code) return me!;
+    final user = users.putIfAbsent(
+      code,
+      () => User(name, code, '', department, year),
+    );
+    user
+      ..name = name
+      ..faculty = department
+      ..year = year
+      ..imageUrl = data['image'] as String?;
+    return user;
+  }
+
+  Future<void> updateProfileImage(Uint8List image) async {
+    final user = me;
+    if (user == null) {
+      throw const ApiException('Зураг хадгалахын тулд нэвтэрнэ үү.');
+    }
+    final profile = await _api.updateProfileImage(image);
+    user
+      ..img = image
+      ..imageUrl = profile['image'] as String?;
+    notifyListeners();
   }
 
   Future<Item> createListing({
@@ -320,14 +715,26 @@ class AppState extends ChangeNotifier {
 
   Item _itemFromApi(Map<String, dynamic> data) {
     final ownerName = data['owner_name'] as String? ?? 'Оюутан';
+    final ownerCode = data['owner_code'] as String?;
+    final ownerDepartment = data['owner_department'] as String? ?? '';
+    final ownerCourse = data['owner_course'] as String? ?? '';
+    final ownerYear = int.tryParse(
+          RegExp(r'\d+').firstMatch(ownerCourse)?.group(0) ?? '',
+        ) ??
+        1;
     User owner;
-    if (me != null && me!.name == ownerName) {
+    if (me != null && (ownerCode == me!.code || ownerName == me!.name)) {
       owner = me!;
     } else {
-      owner = users.values.firstWhere(
-        (user) => user.name == ownerName,
-        orElse: () => User(ownerName, 'remote-$ownerName', '', '', 1),
+      final code = ownerCode ?? 'remote-$ownerName';
+      owner = users.putIfAbsent(
+        code,
+        () => User(ownerName, code, '', ownerDepartment, ownerYear),
       );
+      owner
+        ..name = ownerName
+        ..faculty = ownerDepartment
+        ..year = ownerYear;
     }
     final categoryName = data['category_name'] as String? ?? '';
     final category = ItemCategory.values.firstWhere(
@@ -352,7 +759,7 @@ class AppState extends ChangeNotifier {
     final imageUrl =
         (image == null || image.isEmpty) ? data['image_url'] as String? : image;
 
-    return Item(
+    final item = Item(
       data['title'] as String? ?? '',
       data['description'] as String? ?? '',
       price,
@@ -364,6 +771,22 @@ class AppState extends ChangeNotifier {
       imageUrl,
       data['id'] as int?,
     );
+    item.isFavorite = data['is_favorite'] as bool? ?? false;
+    return item;
+  }
+
+  Future<void> toggleFavorite(Item item) async {
+    final itemId = item.backendId;
+    final saved = itemId == null
+        ? !item.isFavorite
+        : (await _api.toggleItemFavorite(itemId))['is_favorite'] as bool;
+    item.isFavorite = saved;
+    if (saved) {
+      favs.add(item);
+    } else {
+      favs.remove(item);
+    }
+    notifyListeners();
   }
 
   Future<void> login(String code, String password) async {
@@ -385,6 +808,7 @@ class AppState extends ChangeNotifier {
       (profile['department'] ?? '').toString(),
       int.tryParse(course ?? '') ?? 1,
     );
+    user.imageUrl = profile['image'] as String?;
     users[studentCode] = user;
     me = user;
     notifyListeners();
@@ -425,27 +849,28 @@ class AppState extends ChangeNotifier {
   void logout() {
     _api.clearSession();
     me = null;
+    items.clear();
+    posts.clear();
+    favs.clear();
+    itemsLoaded = false;
+    postsLoaded = false;
+    itemsError = null;
+    postsError = null;
+    for (final user in users.values) {
+      user.isOnline = null;
+    }
+    chats.clear();
+    chatThreads.clear();
+    notifications.clear();
+    _loadingMessageCodes.clear();
+    conversationsLoaded = false;
+    notificationsLoaded = false;
+    notificationsError = null;
+    conversationsError = null;
     notifyListeners();
   }
 
   void change() => notifyListeners();
-
-  bool get isDarkMode => darkMode.value;
-
-  void toggleTheme() {
-    darkMode.value = !darkMode.value;
-    notifyListeners();
-  }
-
-  void send(String other, String text) {
-    chats.putIfAbsent(other, () => []).add(Msg(true, text));
-    notifyListeners();
-    Future.delayed(const Duration(seconds: 1), () {
-      chats[other]!.add(Msg(false,
-          'Сайн байна уу! Тийм ээ, байгаа. Хэзээ уулзах вэ хө? Авах нь яг баттай юу хө?'));
-      notifyListeners();
-    });
-  }
 }
 
 final app = AppState();
@@ -457,18 +882,74 @@ Future<Uint8List?> pickImage() async {
   return x?.readAsBytes();
 }
 
-Widget avatar(User? u, {double r = 20, String? fallback}) {
-  if (u?.img != null)
-    return CircleAvatar(radius: r, backgroundImage: MemoryImage(u!.img!));
-  final n = u?.name ?? fallback ?? '?';
-  return CircleAvatar(
-    radius: r,
-    backgroundColor: kPri,
-    child: Text(n.isEmpty ? '?' : n[0].toUpperCase(),
-        style: TextStyle(
+Widget avatar(
+  User? u, {
+  double r = 20,
+  String? fallback,
+  bool showOnline = false,
+}) {
+  late final Widget image;
+  if (u?.img != null) {
+    image = CircleAvatar(radius: r, backgroundImage: MemoryImage(u!.img!));
+  } else {
+    final n = u?.name ?? fallback ?? '?';
+    final initial = n.isEmpty ? '?' : n[0].toUpperCase();
+    if (u?.imageUrl != null) {
+      image = CircleAvatar(
+        radius: r,
+        backgroundColor: kPri,
+        child: ClipOval(
+          child: Image.network(
+            u!.imageUrl!,
+            width: r * 2,
+            height: r * 2,
+            fit: BoxFit.cover,
+            errorBuilder: (_, __, ___) => Text(
+              initial,
+              style: TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.w800,
+                fontSize: r * .9,
+              ),
+            ),
+          ),
+        ),
+      );
+    } else {
+      image = CircleAvatar(
+        radius: r,
+        backgroundColor: kPri,
+        child: Text(
+          initial,
+          style: TextStyle(
             color: Colors.white,
             fontWeight: FontWeight.w800,
-            fontSize: r * .9)),
+            fontSize: r * .9,
+          ),
+        ),
+      );
+    }
+  }
+
+  if (!showOnline || u?.isOnline == null) return image;
+  return Stack(
+    clipBehavior: Clip.none,
+    children: [
+      image,
+      Positioned(
+        right: 0,
+        bottom: 0,
+        child: Container(
+          width: r * .52,
+          height: r * .52,
+          decoration: BoxDecoration(
+            color: u!.isOnline! ? const Color(0xFF21C573) : Colors.grey,
+            shape: BoxShape.circle,
+            border: Border.all(color: Colors.white, width: 2),
+          ),
+        ),
+      ),
+    ],
   );
 }
 
@@ -743,13 +1224,13 @@ void addItemSheet(BuildContext context) {
                           borderRadius: BorderRadius.circular(16),
                           child: Image.memory(img!, fit: BoxFit.cover),
                         )
-                      : Column(
+                      : const Column(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            const Icon(Icons.add_a_photo_outlined,
+                            Icon(Icons.add_a_photo_outlined,
                                 color: kPri, size: 28),
-                            const SizedBox(height: 6),
-                            const Text(
+                            SizedBox(height: 6),
+                            Text(
                               'Зураг оруулах',
                               style: TextStyle(
                                 color: Colors.black54,

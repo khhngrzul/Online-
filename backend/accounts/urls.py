@@ -4,9 +4,11 @@ from .views import (
     LoginView,
     MeView,
     MyTuitionBalancesView,
+    PresenceView,
     RefreshView,
     RegisterView,
     SchoolInfoView,
+    StudentSearchView,
 )
 
 urlpatterns = [
@@ -14,6 +16,8 @@ urlpatterns = [
     path('login/', LoginView.as_view(), name='auth-login'),
     path('token/refresh/', RefreshView.as_view(), name='auth-token-refresh'),
     path('me/', MeView.as_view(), name='auth-me'),
+    path('presence/', PresenceView.as_view(), name='auth-presence'),
+    path('students/', StudentSearchView.as_view(), name='auth-students'),
     path(
         'payments/me/',
         MyTuitionBalancesView.as_view(),

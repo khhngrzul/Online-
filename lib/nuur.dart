@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' show ImageFilter;
 import 'package:flutter/material.dart';
@@ -12,14 +11,6 @@ const _homeAnnouncements = <(String, String, String)>[
   ('🏀', 'Сагсан бөмбөгийн лиг', 'Спорт заалд бүртгүүлнэ'),
 ];
 const _homeJobFilters = ['Бүгд', 'Дадлага', 'Цагийн ажил', 'Контент'];
-
-Color _jobAccent(String category, bool isDark) => switch (category) {
-      'Дадлага' => isDark ? const Color(0xFFB7A2FF) : const Color(0xFF7351D8),
-      'Цагийн ажил' =>
-        isDark ? const Color(0xFF72E0D9) : const Color(0xFF008C95),
-      'Контент' => isDark ? const Color(0xFFFFA0C2) : const Color(0xFFC54178),
-      _ => isDark ? const Color(0xFFE0A0B2) : kPri,
-    };
 
 Widget _homeHeaderTag(IconData icon, String label) => Container(
       constraints: const BoxConstraints(maxWidth: 260),
@@ -48,189 +39,6 @@ Widget _homeHeaderTag(IconData icon, String label) => Container(
         ],
       ),
     );
-
-class _HomeAnnouncementCard extends StatelessWidget {
-  const _HomeAnnouncementCard({
-    required this.index,
-    required this.icon,
-    required this.title,
-    required this.subtitle,
-    required this.onTap,
-    super.key,
-  });
-
-  final int index;
-  final String icon;
-  final String title;
-  final String subtitle;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final isDark = app.isDarkMode;
-    final accents = isDark
-        ? const [
-            Color(0xFFE0A0B2),
-            Color(0xFF94BAFF),
-            Color(0xFF79D4BD),
-          ]
-        : [kPri, const Color(0xFF357AEB), const Color(0xFF008C95)];
-    final accent = accents[index % accents.length];
-    final card = Container(
-      key: ValueKey('home-announcement-card-$index'),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(24),
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            accent.withValues(alpha: isDark ? 0.58 : 0.22),
-            const Color(0xFF61C7D9).withValues(alpha: isDark ? 0.34 : 0.16),
-          ],
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: accent.withValues(alpha: isDark ? 0.11 : 0.08),
-            blurRadius: 22,
-            offset: const Offset(0, 9),
-          ),
-        ],
-      ),
-      padding: const EdgeInsets.all(1),
-      child: Material(
-        color: appSurfaceColor,
-        borderRadius: BorderRadius.circular(23),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          child: Ink(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [
-                  appSurfaceColor,
-                  isDark ? appRaisedSurfaceColor : const Color(0xFFFFFBFD),
-                ],
-              ),
-            ),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 15),
-              child: Row(
-                children: [
-                  Container(
-                    width: 52,
-                    height: 52,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                        colors: [
-                          accent.withValues(alpha: 0.18),
-                          const Color(0xFF63CADD).withValues(alpha: 0.15),
-                        ],
-                      ),
-                      borderRadius: BorderRadius.circular(18),
-                      border: Border.all(
-                        color: accent.withValues(alpha: 0.12),
-                      ),
-                    ),
-                    child: Text(
-                      icon,
-                      style: const TextStyle(fontSize: 24),
-                    ),
-                  ),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Row(
-                          children: [
-                            Container(
-                              width: 6,
-                              height: 6,
-                              decoration: BoxDecoration(
-                                color: accent,
-                                shape: BoxShape.circle,
-                              ),
-                            ),
-                            const SizedBox(width: 6),
-                            Text(
-                              'СУРГАЛТЫН АЛБА',
-                              style: TextStyle(
-                                color: accent,
-                                fontSize: 9,
-                                fontWeight: FontWeight.w800,
-                                letterSpacing: 0.9,
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 5),
-                        Text(
-                          title,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            color: appTextColor,
-                            fontSize: 14,
-                            height: 1.15,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Row(
-                          children: [
-                            Icon(
-                              Icons.schedule_rounded,
-                              size: 13,
-                              color: appMutedTextColor,
-                            ),
-                            const SizedBox(width: 5),
-                            Expanded(
-                              child: Text(
-                                subtitle,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  color: appMutedTextColor,
-                                  fontSize: 11,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Container(
-                    width: 34,
-                    height: 34,
-                    decoration: BoxDecoration(
-                      color: accent.withValues(alpha: 0.08),
-                      shape: BoxShape.circle,
-                    ),
-                    child: Icon(
-                      Icons.arrow_forward_rounded,
-                      size: 17,
-                      color: accent,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-
-    return card;
-  }
-}
 
 void _showHomeInfo(BuildContext context, String heading, String message) {
   unawaited(
@@ -535,23 +343,19 @@ class _GuidedAssistantChat extends StatefulWidget {
 
 class _GuidedAssistantChatState extends State<_GuidedAssistantChat> {
   static const _prompts = [
-    'Сургалтын албаны утас хэд вэ?',
-    'Мандах хэдэн онд байгуулагдсан бэ?',
     'Нэвтрэхэд асуудал гарвал яах вэ?',
     'Клубт яаж нэгдэх вэ?',
+    'Төлбөрийн мэдээлэл хаана байна?',
   ];
 
   final _messages = <(bool, String)>[
     (
       false,
-      'Сайн уу! Мандах Их Сургуулийн албан ёсны мэдээлэл, '
-          'нэвтрэх болон клубын талаар тусалъя. '
-          'Доорх сонголтоос асуултаа сонгох эсвэл өөрөө бичээрэй.'
+      'Сайн уу! Юу хэрэгтэй байгааг сонгоорой. Би алхам алхмаар тусалъя.'
     ),
   ];
   final _input = TextEditingController();
   final _scrollController = ScrollController();
-  bool _isResponding = false;
 
   @override
   void dispose() {
@@ -560,49 +364,35 @@ class _GuidedAssistantChatState extends State<_GuidedAssistantChat> {
     super.dispose();
   }
 
-  Future<String> _answerFor(String question) async {
+  String _answerFor(String question) {
     final normalized = question.toLowerCase();
-    if (normalized.contains('төлбөр') || normalized.contains('санхүү')) {
-      return 'Төлбөрийн мэдээллийг энэ туслахад харуулахгүй. '
-          'Албан ёсны мэдээллийг сургуулийн Санхүүгийн албанаас лавлана уу.';
-    }
     if (normalized.contains('нэвтр') || normalized.contains('нууц үг')) {
       return 'Интернет холболтоо шалгаад сургуулийн эрхээрээ дахин нэвтэрч үзээрэй. '
           'Асуудал хэвээр байвал нууц үг сэргээх хэсгийг ашиглах эсвэл сургуулийн системийн админтай холбогдоно уу.';
     }
-    if (normalized.contains('клуб') &&
-        (normalized.contains('яаж нэгдэх') ||
-            normalized.contains('яаж элсэх'))) {
+    if (normalized.contains('клуб')) {
       return 'Клубын карт дээрх “Клубт нэгдэх” товчийг дарна. '
           'Карт дээр дарж клубын дэлгэрэнгүй мэдээллийг үзээрэй.';
     }
-    return _answerFromOfficialSite(question);
-  }
-
-  Future<String> _answerFromOfficialSite(String question) async {
-    try {
-      final result = await app.fetchSchoolInfo(question);
-      return '${result['answer']}\n\nЭх сурвалж: ${result['source_url']}';
-    } on Exception {
-      return 'Мандах Их Сургуулийн албан ёсны мэдээллийг одоогоор авч чадсангүй. '
-          'Шууд https://mandakh.edu.mn сайтаас шалгана уу.';
+    if (normalized.contains('төлбөр') ||
+        normalized.contains('санхүү') ||
+        normalized.contains('сургалтын төлбөр')) {
+      return 'Төлбөрийн бодит дүнг эндээс баталгаажуулах боломжгүй. '
+          'Сургуулийн албан ёсны санхүүгийн алба эсвэл системийн мэдээллээс шалгаарай.';
     }
+    return 'Энэ асуултад одоогоор бэлэн чиглүүлэг алга. Доорх сэдвүүдээс сонгох эсвэл '
+        'нэвтрэх, клуб, төлбөрийн талаар асуугаарай.';
   }
 
-  Future<void> _send(String text) async {
+  void _send(String text) {
     final question = text.trim();
-    if (question.isEmpty || _isResponding) return;
+    if (question.isEmpty) return;
     setState(() {
-      _messages.add((true, question));
-      _isResponding = true;
+      _messages
+        ..add((true, question))
+        ..add((false, _answerFor(question)));
     });
     _input.clear();
-    final answer = await _answerFor(question);
-    if (!mounted) return;
-    setState(() {
-      _messages.add((false, answer));
-      _isResponding = false;
-    });
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (_scrollController.hasClients) {
         _scrollController.animateTo(
@@ -628,37 +418,27 @@ class _GuidedAssistantChatState extends State<_GuidedAssistantChat> {
                     text: _messages[index].$2,
                     key: ValueKey('assistant-message-$index'),
                   ),
-                if (_isResponding)
-                  const _AssistantMessage(
-                    isUser: false,
-                    text: 'Түр хүлээнэ үү…',
-                    key: ValueKey('assistant-typing'),
-                  ),
                 if (_messages.length == 1)
                   Padding(
                     padding: const EdgeInsets.only(top: 8),
-                    child: SingleChildScrollView(
-                      scrollDirection: Axis.horizontal,
-                      child: Row(
-                        children: [
-                          for (final prompt in _prompts)
-                            Padding(
-                              padding: const EdgeInsets.only(right: 8),
-                              child: ActionChip(
-                                label: Text(prompt),
-                                onPressed: () => _send(prompt),
-                                labelStyle: TextStyle(
-                                  color: appTextColor,
-                                  fontSize: 12,
-                                ),
-                                backgroundColor: appRaisedSurfaceColor,
-                                side: BorderSide(
-                                  color: appAccentColor.withValues(alpha: 0.28),
-                                ),
-                              ),
+                    child: Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        for (final prompt in _prompts)
+                          ActionChip(
+                            label: Text(prompt),
+                            onPressed: () => _send(prompt),
+                            labelStyle: TextStyle(
+                              color: appTextColor,
+                              fontSize: 12,
                             ),
-                        ],
-                      ),
+                            backgroundColor: appRaisedSurfaceColor,
+                            side: BorderSide(
+                              color: appAccentColor.withValues(alpha: 0.28),
+                            ),
+                          ),
+                      ],
                     ),
                   ),
               ],
@@ -690,7 +470,7 @@ class _GuidedAssistantChatState extends State<_GuidedAssistantChat> {
               const SizedBox(width: 8),
               IconButton.filled(
                 tooltip: 'Илгээх',
-                onPressed: _isResponding ? null : () => _send(_input.text),
+                onPressed: () => _send(_input.text),
                 style: IconButton.styleFrom(backgroundColor: appAccentColor),
                 icon: const Icon(Icons.send_rounded),
               ),
@@ -1642,279 +1422,6 @@ class _FavoriteHeartButtonState extends State<_FavoriteHeartButton> {
       );
 }
 
-class _HomeJobCard extends StatelessWidget {
-  const _HomeJobCard({
-    required this.width,
-    required this.job,
-    required this.jobIndex,
-    required this.isSaved,
-    required this.accent,
-    required this.onOpen,
-    required this.onToggleFavorite,
-    required this.onAnimationComplete,
-    required this.onSaved,
-  });
-
-  final double width;
-  final Job job;
-  final int jobIndex;
-  final bool isSaved;
-  final Color accent;
-  final VoidCallback onOpen;
-  final ValueChanged<bool> onToggleFavorite;
-  final VoidCallback onAnimationComplete;
-  final ValueChanged<BuildContext> onSaved;
-
-  @override
-  Widget build(BuildContext context) => SizedBox(
-        width: width,
-        height: 362,
-        child: Container(
-          decoration: BoxDecoration(
-            color: appSurfaceColor,
-            borderRadius: BorderRadius.circular(26),
-            boxShadow: [
-              BoxShadow(
-                color: accent.withValues(alpha: app.isDarkMode ? 0.18 : 0.12),
-                blurRadius: 24,
-                offset: const Offset(0, 10),
-              ),
-            ],
-          ),
-          child: Material(
-            color: Colors.transparent,
-            borderRadius: BorderRadius.circular(26),
-            clipBehavior: Clip.antiAlias,
-            child: InkWell(
-              key: ValueKey('home-job-card-$jobIndex'),
-              onTap: onOpen,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  SizedBox(
-                    key: ValueKey('home-job-image-$jobIndex'),
-                    height: 194,
-                    width: double.infinity,
-                    child: Stack(
-                      fit: StackFit.expand,
-                      children: [
-                        if (job.emoji.startsWith('http'))
-                          ClipRect(
-                            child: ImageFiltered(
-                              imageFilter: ImageFilter.blur(
-                                sigmaX: 3.2,
-                                sigmaY: 3.2,
-                              ),
-                              child: Image.network(
-                                job.emoji,
-                                fit: BoxFit.cover,
-                                errorBuilder: (_, __, ___) =>
-                                    _jobImageFallback(),
-                              ),
-                            ),
-                          )
-                        else
-                          _jobImageFallback(),
-                        DecoratedBox(
-                          decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              begin: Alignment.topCenter,
-                              end: Alignment.bottomCenter,
-                              colors: [
-                                Colors.black.withValues(alpha: 0.18),
-                                Colors.transparent,
-                                Colors.black.withValues(alpha: 0.32),
-                              ],
-                            ),
-                          ),
-                        ),
-                        Positioned(
-                          top: 12,
-                          left: 12,
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 11,
-                              vertical: 7,
-                            ),
-                            decoration: BoxDecoration(
-                              color: appSurfaceColor.withValues(alpha: 0.94),
-                              borderRadius: BorderRadius.circular(20),
-                            ),
-                            child: Text(
-                              job.category,
-                              style: TextStyle(
-                                color: accent,
-                                fontSize: 10,
-                                fontWeight: FontWeight.w800,
-                              ),
-                            ),
-                          ),
-                        ),
-                        Positioned(
-                          top: 8,
-                          right: 8,
-                          child: _FavoriteHeartButton(
-                            key: ValueKey('job-favorite-$jobIndex'),
-                            isSaved: isSaved,
-                            onToggle: onToggleFavorite,
-                            onAnimationComplete: onAnimationComplete,
-                            onSaved: onSaved,
-                          ),
-                        ),
-                        Positioned(
-                          left: 14,
-                          bottom: 12,
-                          child: Row(
-                            children: [
-                              const Icon(
-                                Icons.auto_awesome_rounded,
-                                color: Colors.white,
-                                size: 15,
-                              ),
-                              const SizedBox(width: 5),
-                              Text(
-                                'ШИНЭ БОЛОМЖ',
-                                style: TextStyle(
-                                  color: Colors.white.withValues(alpha: 0.96),
-                                  fontSize: 9,
-                                  fontWeight: FontWeight.w800,
-                                  letterSpacing: 0.8,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  Expanded(
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(14, 12, 14, 13),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            job.title,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              color: appTextColor,
-                              fontSize: 15,
-                              height: 1.16,
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
-                          const SizedBox(height: 6),
-                          Row(
-                            children: [
-                              Icon(
-                                Icons.business_rounded,
-                                size: 15,
-                                color: appMutedTextColor,
-                              ),
-                              const SizedBox(width: 6),
-                              Expanded(
-                                child: Text(
-                                  job.company,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    color: appMutedTextColor,
-                                    fontSize: 12,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 9),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 10,
-                              vertical: 7,
-                            ),
-                            decoration: BoxDecoration(
-                              color: accent.withValues(alpha: 0.09),
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(
-                                  Icons.payments_rounded,
-                                  size: 15,
-                                  color: accent,
-                                ),
-                                const SizedBox(width: 6),
-                                Text(
-                                  job.pay,
-                                  style: TextStyle(
-                                    color: accent,
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w800,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          const Spacer(),
-                          SizedBox(
-                            height: 38,
-                            width: double.infinity,
-                            child: OutlinedButton.icon(
-                              style: OutlinedButton.styleFrom(
-                                foregroundColor: accent,
-                                padding: EdgeInsets.zero,
-                                side: BorderSide(
-                                  color: accent.withValues(alpha: 0.3),
-                                ),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(13),
-                                ),
-                              ),
-                              onPressed: onOpen,
-                              icon: const Icon(
-                                Icons.arrow_outward_rounded,
-                                size: 15,
-                              ),
-                              label: const Text(
-                                'Дэлгэрэнгүй',
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w800,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      );
-
-  Widget _jobImageFallback() => DecoratedBox(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [
-              accent.withValues(alpha: 0.32),
-              const Color(0xFF49C7D2).withValues(alpha: 0.24),
-              const Color(0xFF9170E8).withValues(alpha: 0.24),
-            ],
-          ),
-        ),
-        child: const Center(
-          child:
-              Icon(Icons.work_outline_rounded, size: 48, color: Colors.white),
-        ),
-      );
-}
-
 class _HeartBurstPainter extends CustomPainter {
   const _HeartBurstPainter(this.progress);
 
@@ -1969,189 +1476,10 @@ class _HomeGleam extends StatelessWidget {
                 child: CustomPaint(painter: _GleamPainter(progress)),
               ),
             ),
-            Positioned.fill(
-              child: IgnorePointer(
-                child: _AnimatedBackgroundHologram(isDark: app.isDarkMode),
-              ),
-            ),
             child,
           ],
         ),
       );
-}
-
-class _AnimatedBackgroundHologram extends StatefulWidget {
-  const _AnimatedBackgroundHologram({required this.isDark});
-
-  final bool isDark;
-
-  @override
-  State<_AnimatedBackgroundHologram> createState() =>
-      _AnimatedBackgroundHologramState();
-}
-
-class _AnimatedBackgroundHologramState
-    extends State<_AnimatedBackgroundHologram>
-    with SingleTickerProviderStateMixin {
-  late final _rotation = AnimationController(
-    vsync: this,
-    duration: const Duration(seconds: 18),
-  )..repeat();
-
-  @override
-  void dispose() {
-    _rotation.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => AnimatedBuilder(
-        animation: _rotation,
-        builder: (context, _) => CustomPaint(
-          key: const ValueKey('home-background-hologram'),
-          painter: _HologramPainter(
-            progress: _rotation.value,
-            isDark: widget.isDark,
-          ),
-          child: const SizedBox.expand(),
-        ),
-      );
-}
-
-class _HologramPainter extends CustomPainter {
-  const _HologramPainter({
-    required this.progress,
-    required this.isDark,
-  });
-
-  final double progress;
-  final bool isDark;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final x = -42 + (size.width + 84) * progress;
-    final y = size.height * (0.16 + 0.07 * math.sin(progress * math.pi * 2));
-    final orbitAngle = progress * math.pi * 2;
-    final glow = isDark ? const Color(0xFF8BE7FF) : const Color(0xFF39B9E8);
-    final violet = isDark ? const Color(0xFFD8A8FF) : const Color(0xFF9974F5);
-    final core = isDark ? const Color(0xFF172D65) : const Color(0xFF3454A4);
-    const orbitBounds = Rect.fromLTRB(-32, -12, 32, 12);
-
-    canvas.save();
-    canvas.translate(x, y);
-    canvas.drawOval(
-      const Rect.fromLTRB(-23, 15, 23, 21),
-      Paint()
-        ..color = Colors.black.withValues(alpha: isDark ? 0.16 : 0.08)
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 7),
-    );
-
-    canvas.save();
-    canvas.rotate(orbitAngle);
-    final orbitPaint = Paint()
-      ..shader = LinearGradient(
-        colors: [
-          glow.withValues(alpha: 0.18),
-          glow.withValues(alpha: 0.82),
-          violet.withValues(alpha: 0.72),
-        ],
-      ).createShader(orbitBounds)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.7;
-    canvas.drawArc(orbitBounds, math.pi, math.pi, false, orbitPaint);
-    canvas.drawCircle(
-      Offset(28 * math.cos(orbitAngle), 9 * math.sin(orbitAngle)),
-      2.4,
-      Paint()..color = glow,
-    );
-    canvas.restore();
-
-    canvas.drawCircle(
-      Offset.zero,
-      15,
-      Paint()
-        ..color = glow.withValues(alpha: 0.14)
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 8),
-    );
-    canvas.drawCircle(
-      Offset.zero,
-      12,
-      Paint()
-        ..shader = RadialGradient(
-          center: const Alignment(-0.42, -0.58),
-          colors: [
-            Colors.white.withValues(alpha: 0.95),
-            glow,
-            core,
-            violet.withValues(alpha: 0.92),
-          ],
-          stops: const [0, 0.2, 0.72, 1],
-        ).createShader(const Rect.fromLTRB(-13, -13, 13, 13)),
-    );
-
-    canvas.save();
-    canvas.rotate(-orbitAngle * 0.55);
-    final crystal = Path()
-      ..moveTo(0, -9)
-      ..lineTo(7, -4)
-      ..lineTo(6, 5)
-      ..lineTo(0, 9)
-      ..lineTo(-7, 4)
-      ..lineTo(-6, -5)
-      ..close();
-    canvas.drawPath(
-      crystal,
-      Paint()
-        ..shader = LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [glow, core, violet],
-        ).createShader(const Rect.fromLTRB(-8, -10, 8, 10)),
-    );
-    canvas.drawPath(
-      Path()
-        ..moveTo(0, -9)
-        ..lineTo(1, 0)
-        ..lineTo(-6, -5)
-        ..close(),
-      Paint()..color = Colors.white.withValues(alpha: 0.38),
-    );
-    canvas.drawPath(
-      crystal,
-      Paint()
-        ..color = Colors.white.withValues(alpha: 0.58)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 0.7,
-    );
-    canvas.restore();
-
-    canvas.save();
-    canvas.rotate(orbitAngle);
-    canvas.drawArc(orbitBounds, 0, math.pi, false, orbitPaint);
-    canvas.drawCircle(
-      Offset(-28 * math.cos(orbitAngle), -9 * math.sin(orbitAngle)),
-      1.7,
-      Paint()..color = violet,
-    );
-    canvas.restore();
-
-    final sparklePaint = Paint()..color = glow.withValues(alpha: 0.8);
-    canvas.drawCircle(
-      Offset(22 * math.cos(orbitAngle * 1.3), -20),
-      1.1,
-      sparklePaint,
-    );
-    canvas.drawCircle(
-      Offset(-22, 16 * math.sin(orbitAngle * 0.8)),
-      0.9,
-      Paint()..color = violet.withValues(alpha: 0.72),
-    );
-    canvas.restore();
-  }
-
-  @override
-  bool shouldRepaint(_HologramPainter oldDelegate) =>
-      oldDelegate.progress != progress || oldDelegate.isDark != isDark;
 }
 
 class _HomeHeroDecoration extends StatefulWidget {
@@ -2276,83 +1604,57 @@ class _DepthBackgroundPainter extends CustomPainter {
       begin: Alignment.topLeft,
       end: Alignment.bottomRight,
       colors: isDark
-          ? const [
-              Color(0xFF1B111A),
-              Color(0xFF302039),
-              Color(0xFF19303D),
-              Color(0xFF35202C),
-              Color(0xFF1B111A),
-            ]
-          : const [
-              Color(0xFFFFF0F6),
-              Color(0xFFF4E8FF),
-              Color(0xFFE8F6FF),
-              Color(0xFFFFEFE7),
-              Color(0xFFFFF4F8),
-            ],
-      stops: const [0, 0.25, 0.52, 0.78, 1],
+          ? const [Color(0xFF1B1116), Color(0xFF24171E), Color(0xFF1B1116)]
+          : const [Color(0xFFFFF8FA), Color(0xFFF9EDF1), Color(0xFFFFF8FA)],
     );
     canvas.drawRect(bounds, Paint()..shader = background.createShader(bounds));
 
-    void sphere(
-      Offset origin,
-      double radius,
-      double phase,
-      Color primary,
-      Color secondary,
-    ) {
+    void sphere(Offset origin, double radius, double phase) {
       final drift = (1 - progress) * 18;
       final center = origin + Offset(-drift * phase, drift * (1 - phase));
       canvas.drawCircle(
         center.translate(0, radius * 0.18),
         radius * 0.92,
         Paint()
-          ..color = primary.withValues(alpha: isDark ? 0.16 : 0.10)
+          ..color = (isDark ? const Color(0xFF090609) : const Color(0xFF8D1538))
+              .withValues(alpha: isDark ? 0.12 : 0.055)
           ..maskFilter = MaskFilter.blur(BlurStyle.normal, radius * 0.22),
       );
+      final colors = isDark
+          ? const [
+              Color(0x24E6A3B5),
+              Color(0x1D8D435D),
+              Color(0x001B1116),
+            ]
+          : const [
+              Color(0x45FFFFFF),
+              Color(0x1AA34C68),
+              Color(0x008D1538),
+            ];
       final shader = RadialGradient(
         center: const Alignment(-0.38, -0.46),
         radius: 0.92,
-        colors: [
-          Colors.white.withValues(alpha: isDark ? 0.42 : 0.72),
-          primary.withValues(alpha: isDark ? 0.34 : 0.30),
-          secondary.withValues(alpha: isDark ? 0.22 : 0.18),
-          secondary.withValues(alpha: 0),
-        ],
-        stops: const [0, 0.28, 0.68, 1],
+        colors: colors,
+        stops: const [0, 0.48, 1],
       ).createShader(Rect.fromCircle(center: center, radius: radius));
       canvas.drawCircle(center, radius, Paint()..shader = shader);
       canvas.drawCircle(
         center,
         radius,
         Paint()
-          ..color = primary.withValues(alpha: isDark ? 0.27 : 0.20)
+          ..color = (isDark ? const Color(0xFF9A6578) : const Color(0xFFA34C68))
+              .withValues(alpha: isDark ? 0.10 : 0.09)
           ..style = PaintingStyle.stroke
-          ..strokeWidth = 1.15,
+          ..strokeWidth = 1,
       );
     }
 
     sphere(
-      Offset(size.width * 0.98, size.height * 0.23),
-      size.width * 0.22,
-      0.35,
-      const Color(0xFFE45D9A),
-      const Color(0xFF9B6DDE),
-    );
+        Offset(size.width * 0.98, size.height * 0.23), size.width * 0.22, 0.35);
     sphere(
-      Offset(size.width * 0.02, size.height * 0.56),
-      size.width * 0.16,
-      0.8,
-      const Color(0xFF36BFC7),
-      const Color(0xFF8DD9F4),
-    );
+        Offset(size.width * 0.02, size.height * 0.56), size.width * 0.16, 0.8);
     sphere(
-      Offset(size.width * 0.95, size.height * 0.91),
-      size.width * 0.27,
-      0.6,
-      const Color(0xFF8D6DE0),
-      const Color(0xFFDF85B6),
-    );
+        Offset(size.width * 0.95, size.height * 0.91), size.width * 0.27, 0.6);
   }
 
   @override
@@ -2494,7 +1796,7 @@ class _GleamPainter extends CustomPainter {
 }
 
 // ===== НҮҮР =====
-class HomeTab extends StatefulWidget {
+class HomeTab extends StatelessWidget {
   const HomeTab({
     super.key,
     required this.onOpenTab,
@@ -2503,37 +1805,6 @@ class HomeTab extends StatefulWidget {
 
   final ValueChanged<int> onOpenTab;
   final GlobalKey profileDestinationKey;
-
-  @override
-  State<HomeTab> createState() => _HomeTabState();
-}
-
-class _HomeTabState extends State<HomeTab> {
-  Timer? _announcementTimer;
-  int _activeAnnouncement = 0;
-
-  @override
-  void initState() {
-    super.initState();
-    _startAnnouncementTimer();
-  }
-
-  void _startAnnouncementTimer() {
-    _announcementTimer?.cancel();
-    _announcementTimer = Timer.periodic(const Duration(seconds: 5), (_) {
-      if (!mounted) return;
-      setState(() {
-        _activeAnnouncement =
-            (_activeAnnouncement + 1) % _homeAnnouncements.length;
-      });
-    });
-  }
-
-  @override
-  void dispose() {
-    _announcementTimer?.cancel();
-    super.dispose();
-  }
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
@@ -2897,27 +2168,23 @@ class _HomeTabState extends State<HomeTab> {
                                 itemBuilder: (context, index) {
                                   final filter = _homeJobFilters[index];
                                   final selected = app.homeJobFilter == filter;
-                                  final filterAccent =
-                                      _jobAccent(filter, app.isDarkMode);
                                   return ChoiceChip(
                                     key: ValueKey('home-job-filter-$filter'),
                                     label: Text(filter),
                                     selected: selected,
                                     showCheckmark: false,
                                     visualDensity: VisualDensity.compact,
-                                    backgroundColor: filterAccent.withValues(
-                                      alpha: 0.1,
-                                    ),
-                                    selectedColor: filterAccent,
+                                    backgroundColor: appSurfaceColor,
+                                    selectedColor: app.isDarkMode
+                                        ? const Color(0xFF8D435D)
+                                        : kPri,
                                     side: BorderSide(
-                                      color: filterAccent.withValues(
-                                        alpha: selected ? 0.8 : 0.24,
-                                      ),
+                                      color: selected ? kPri : appSoftColor,
                                     ),
                                     labelStyle: TextStyle(
                                       color: selected
                                           ? Colors.white
-                                          : filterAccent,
+                                          : appTextColor,
                                       fontSize: 11,
                                       fontWeight: FontWeight.w700,
                                     ),
@@ -2930,60 +2197,238 @@ class _HomeTabState extends State<HomeTab> {
                               ),
                             ),
                             const SizedBox(height: 10),
-                            LayoutBuilder(
-                              builder: (context, constraints) {
-                                final cardWidth = math.min(
-                                    360.0, constraints.maxWidth * 0.86);
-                                return SizedBox(
-                                  height: 362,
-                                  child: ListView.separated(
-                                    key: const ValueKey('home-jobs-carousel'),
-                                    scrollDirection: Axis.horizontal,
-                                    padding: const EdgeInsets.only(right: 8),
-                                    itemCount: visibleJobs.length,
-                                    separatorBuilder: (_, __) =>
-                                        const SizedBox(width: 14),
-                                    itemBuilder: (context, index) {
-                                      final job = visibleJobs[index];
-                                      final jobIndex = jobs.indexOf(job);
-                                      return _HomeJobCard(
-                                        width: cardWidth,
-                                        job: job,
-                                        jobIndex: jobIndex,
-                                        isSaved: app.saved.contains(jobIndex),
-                                        accent: _jobAccent(
-                                          job.category,
-                                          app.isDarkMode,
-                                        ),
-                                        onOpen: () => _showJobDetails(c, job),
-                                        onToggleFavorite: (saving) {
-                                          if (saving) {
-                                            app.saved.add(jobIndex);
-                                          } else {
-                                            app.saved.remove(jobIndex);
-                                          }
-                                          ScaffoldMessenger.of(c).showSnackBar(
-                                            SnackBar(
-                                              content: Text(
-                                                saving
-                                                    ? 'Профайлын хадгалсан заруудад нэмлээ'
-                                                    : 'Хадгалсан зараас хаслаа',
+                            GridView.builder(
+                              shrinkWrap: true,
+                              physics: const NeverScrollableScrollPhysics(),
+                              gridDelegate:
+                                  const SliverGridDelegateWithFixedCrossAxisCount(
+                                crossAxisCount: 2,
+                                crossAxisSpacing: 16,
+                                mainAxisSpacing: 16,
+                                mainAxisExtent: 248,
+                              ),
+                              itemCount: visibleJobs.length,
+                              itemBuilder: (context, i) {
+                                final job = visibleJobs[i];
+                                final jobIndex = jobs.indexOf(job);
+                                final isSaved = app.saved.contains(jobIndex);
+                                final categoryColor = app.isDarkMode
+                                    ? const Color(0xFFE0A0B2)
+                                    : kPri;
+                                return Material(
+                                  color: Colors.transparent,
+                                  borderRadius: BorderRadius.circular(22),
+                                  child: InkWell(
+                                    key: ValueKey('home-job-card-$jobIndex'),
+                                    borderRadius: BorderRadius.circular(22),
+                                    onTap: () => _showJobDetails(c, job),
+                                    child: Ink(
+                                      decoration: cardBox(),
+                                      child: Stack(
+                                        children: [
+                                          Column(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
+                                            children: [
+                                              Container(
+                                                height: 110,
+                                                width: double.infinity,
+                                                decoration: BoxDecoration(
+                                                  color: appSoftColor,
+                                                  borderRadius:
+                                                      BorderRadius.vertical(
+                                                    top: Radius.circular(16),
+                                                  ),
+                                                ),
+                                                child: Center(
+                                                  child: job.emoji
+                                                          .startsWith('http')
+                                                      ? ClipRRect(
+                                                          borderRadius:
+                                                              const BorderRadius
+                                                                  .vertical(
+                                                            top:
+                                                                Radius.circular(
+                                                                    16),
+                                                          ),
+                                                          child: Image.network(
+                                                            job.emoji,
+                                                            height: 110,
+                                                            width:
+                                                                double.infinity,
+                                                            fit: BoxFit.cover,
+                                                            errorBuilder:
+                                                                (_, __, ___) =>
+                                                                    Text(
+                                                              '💼',
+                                                              style: TextStyle(
+                                                                  fontSize: 48),
+                                                            ),
+                                                          ),
+                                                        )
+                                                      : Text(
+                                                          job.emoji,
+                                                          style:
+                                                              const TextStyle(
+                                                                  fontSize: 48),
+                                                        ),
+                                                ),
                                               ),
-                                              duration: const Duration(
-                                                milliseconds: 1300,
+                                              Padding(
+                                                padding:
+                                                    const EdgeInsets.all(10.0),
+                                                child: Column(
+                                                  crossAxisAlignment:
+                                                      CrossAxisAlignment.start,
+                                                  children: [
+                                                    Text(
+                                                      job.title,
+                                                      maxLines: 2,
+                                                      overflow:
+                                                          TextOverflow.ellipsis,
+                                                      style: TextStyle(
+                                                        fontWeight:
+                                                            FontWeight.w700,
+                                                        fontSize: 13,
+                                                        color: appTextColor,
+                                                      ),
+                                                    ),
+                                                    const SizedBox(height: 4),
+                                                    Text(
+                                                      job.company,
+                                                      maxLines: 1,
+                                                      overflow:
+                                                          TextOverflow.ellipsis,
+                                                      style: TextStyle(
+                                                        color:
+                                                            appMutedTextColor,
+                                                        fontSize: 11,
+                                                      ),
+                                                    ),
+                                                    const SizedBox(height: 4),
+                                                    Text(
+                                                      job.pay,
+                                                      style: TextStyle(
+                                                        fontWeight:
+                                                            FontWeight.w800,
+                                                        fontSize: 12,
+                                                        color: categoryColor,
+                                                      ),
+                                                    ),
+                                                    const SizedBox(height: 7),
+                                                    SizedBox(
+                                                      height: 30,
+                                                      width: double.infinity,
+                                                      child:
+                                                          OutlinedButton.icon(
+                                                        style: OutlinedButton
+                                                            .styleFrom(
+                                                          foregroundColor:
+                                                              categoryColor,
+                                                          padding:
+                                                              EdgeInsets.zero,
+                                                          visualDensity:
+                                                              VisualDensity
+                                                                  .compact,
+                                                          side: BorderSide(
+                                                            color: categoryColor
+                                                                .withValues(
+                                                                    alpha: 0.3),
+                                                          ),
+                                                          shape:
+                                                              RoundedRectangleBorder(
+                                                            borderRadius:
+                                                                BorderRadius
+                                                                    .circular(
+                                                                        10),
+                                                          ),
+                                                        ),
+                                                        onPressed: () =>
+                                                            _showJobDetails(
+                                                                c, job),
+                                                        icon: const Icon(
+                                                          Icons
+                                                              .arrow_outward_rounded,
+                                                          size: 14,
+                                                        ),
+                                                        label: const Text(
+                                                          'Дэлгэрэнгүй',
+                                                          style: TextStyle(
+                                                            fontSize: 10,
+                                                            fontWeight:
+                                                                FontWeight.w700,
+                                                          ),
+                                                        ),
+                                                      ),
+                                                    ),
+                                                  ],
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                          Positioned(
+                                            top: 8,
+                                            left: 8,
+                                            child: Container(
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                horizontal: 8,
+                                                vertical: 5,
+                                              ),
+                                              decoration: BoxDecoration(
+                                                color: appRaisedSurfaceColor
+                                                    .withValues(alpha: 0.94),
+                                                borderRadius:
+                                                    BorderRadius.circular(20),
+                                              ),
+                                              child: Text(
+                                                job.category,
+                                                style: TextStyle(
+                                                  color: categoryColor,
+                                                  fontSize: 9,
+                                                  fontWeight: FontWeight.w800,
+                                                ),
                                               ),
                                             ),
-                                          );
-                                        },
-                                        onAnimationComplete: app.change,
-                                        onSaved: (buttonContext) =>
-                                            _flyFavoriteToProfile(
-                                          c,
-                                          buttonContext,
-                                          widget.profileDestinationKey,
-                                        ),
-                                      );
-                                    },
+                                          ),
+                                          Positioned(
+                                            top: 8,
+                                            right: 8,
+                                            child: _FavoriteHeartButton(
+                                              key: ValueKey(
+                                                  'job-favorite-$jobIndex'),
+                                              isSaved: isSaved,
+                                              onToggle: (saving) {
+                                                if (saving) {
+                                                  app.saved.add(jobIndex);
+                                                } else {
+                                                  app.saved.remove(jobIndex);
+                                                }
+                                                ScaffoldMessenger.of(c)
+                                                    .showSnackBar(
+                                                  SnackBar(
+                                                    content: Text(
+                                                      saving
+                                                          ? 'Профайлын хадгалсан заруудад нэмлээ'
+                                                          : 'Хадгалсан зараас хаслаа',
+                                                    ),
+                                                    duration: const Duration(
+                                                        milliseconds: 1300),
+                                                  ),
+                                                );
+                                              },
+                                              onAnimationComplete: app.change,
+                                              onSaved: (buttonContext) =>
+                                                  _flyFavoriteToProfile(
+                                                c,
+                                                buttonContext,
+                                                profileDestinationKey,
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
                                   ),
                                 );
                               },
@@ -3462,7 +2907,9 @@ class _HomeTabState extends State<HomeTab> {
 
 // ===== САМБАР =====
 class BoardTab extends StatefulWidget {
-  const BoardTab({super.key});
+  final int? focusPostId;
+
+  const BoardTab({super.key, this.focusPostId});
 
   @override
   State<BoardTab> createState() => _BoardTabState();
@@ -3471,6 +2918,38 @@ class BoardTab extends StatefulWidget {
 class _BoardTabState extends State<BoardTab> {
   String query = '';
   String category = 'Бүгд';
+  late int? _focusedPostId;
+
+  List<Post> get _displayPosts {
+    final visible = app.posts.where((post) {
+      final matchesQuery = query.isEmpty ||
+          post.text.toLowerCase().contains(query.toLowerCase()) ||
+          post.author.name.toLowerCase().contains(query.toLowerCase());
+      final matchesCategory = category == 'Бүгд' || post.category == category;
+      return matchesQuery && matchesCategory;
+    }).toList();
+    if (_focusedPostId != null) {
+      final focused = app.posts.where(
+        (post) => post.backendId == _focusedPostId,
+      );
+      if (focused.isNotEmpty) {
+        visible.remove(focused.first);
+        visible.insert(0, focused.first);
+      }
+    }
+    return visible;
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _focusedPostId = widget.focusPostId;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        unawaited(app.loadPosts(force: _focusedPostId != null));
+      }
+    });
+  }
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
@@ -3547,6 +3026,31 @@ class _BoardTabState extends State<BoardTab> {
                 ),
               ),
               const SizedBox(height: 14),
+              if (app.postsError != null)
+                Container(
+                  margin: const EdgeInsets.only(bottom: 12),
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: kSoft,
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          'Нийтлэлүүдийг ачаалж чадсангүй: ${app.postsError}',
+                          style: const TextStyle(color: kInk, fontSize: 12),
+                        ),
+                      ),
+                      TextButton(
+                        onPressed: () => unawaited(
+                          app.loadPosts(force: true),
+                        ),
+                        child: const Text('Дахин'),
+                      ),
+                    ],
+                  ),
+                ),
               SizedBox(
                 height: 42,
                 child: ListView(
@@ -3580,41 +3084,74 @@ class _BoardTabState extends State<BoardTab> {
                 ),
               ),
               const SizedBox(height: 14),
-              for (final p in app.posts.where((p) {
-                final matchesQuery = query.isEmpty ||
-                    p.text.toLowerCase().contains(query.toLowerCase()) ||
-                    p.author.name.toLowerCase().contains(query.toLowerCase());
-                final matchesCategory =
-                    category == 'Бүгд' || p.category == category;
-                return matchesQuery && matchesCategory;
-              }))
+              for (final p in _displayPosts)
                 Container(
+                  key: p.backendId == null
+                      ? null
+                      : ValueKey('board-post-${p.backendId}'),
                   margin: const EdgeInsets.only(bottom: 12),
                   padding: const EdgeInsets.all(14),
-                  decoration: cardBox(),
+                  decoration:
+                      _focusedPostId != null && p.backendId == _focusedPostId
+                          ? BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(22),
+                              border: Border.all(color: kAcc, width: 2),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: kPri.withAlpha(30),
+                                  blurRadius: 16,
+                                  offset: const Offset(0, 6),
+                                ),
+                              ],
+                            )
+                          : cardBox(),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Row(
                         children: [
-                          avatar(p.author, r: 16),
+                          InkWell(
+                            borderRadius: BorderRadius.circular(24),
+                            onTap: () => Navigator.push(
+                              c,
+                              MaterialPageRoute(
+                                builder: (_) =>
+                                    StudentProfilePage(user: p.author),
+                              ),
+                            ),
+                            child: avatar(
+                              p.author,
+                              r: 16,
+                              showOnline: true,
+                            ),
+                          ),
                           const SizedBox(width: 10),
                           Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  p.author.name,
-                                  style: const TextStyle(
-                                      fontWeight: FontWeight.w800,
-                                      fontSize: 16),
+                            child: InkWell(
+                              onTap: () => Navigator.push(
+                                c,
+                                MaterialPageRoute(
+                                  builder: (_) =>
+                                      StudentProfilePage(user: p.author),
                                 ),
-                                Text(
-                                  '${p.author.year}-р курс · 2ц өмнө',
-                                  style: TextStyle(
-                                      color: appMutedTextColor, fontSize: 12),
-                                ),
-                              ],
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    p.author.name,
+                                    style: const TextStyle(
+                                        fontWeight: FontWeight.w800,
+                                        fontSize: 16),
+                                  ),
+                                  Text(
+                                    '${p.author.year}-р курс · 2ц өмнө',
+                                    style: const TextStyle(
+                                        color: Colors.black54, fontSize: 12),
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
                           Container(
@@ -3640,6 +3177,35 @@ class _BoardTabState extends State<BoardTab> {
                           child: Text(
                             p.text,
                             style: const TextStyle(fontSize: 16),
+                          ),
+                        ),
+                      if (p.img != null || p.imageUrl != null)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 12),
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(14),
+                            child: p.img != null
+                                ? Image.memory(
+                                    p.img!,
+                                    width: double.infinity,
+                                    height: 220,
+                                    fit: BoxFit.cover,
+                                  )
+                                : Image.network(
+                                    p.imageUrl!,
+                                    width: double.infinity,
+                                    height: 220,
+                                    fit: BoxFit.cover,
+                                    errorBuilder: (_, __, ___) => Container(
+                                      height: 120,
+                                      color: kSoft,
+                                      alignment: Alignment.center,
+                                      child: const Icon(
+                                        Icons.broken_image_outlined,
+                                        color: kPri,
+                                      ),
+                                    ),
+                                  ),
                           ),
                         ),
                       if (p.comments.isNotEmpty)
@@ -3700,20 +3266,27 @@ class _BoardTabState extends State<BoardTab> {
                       Row(
                         children: [
                           TextButton.icon(
-                            onPressed: () {
-                              p.likes.contains(app.me)
-                                  ? p.likes.remove(app.me)
-                                  : p.likes.add(app.me!);
-                              app.change();
+                            onPressed: () async {
+                              try {
+                                await app.togglePostLike(p);
+                              } on Exception catch (error) {
+                                if (c.mounted) {
+                                  ScaffoldMessenger.of(c).showSnackBar(
+                                    SnackBar(
+                                      content: Text(error.toString()),
+                                    ),
+                                  );
+                                }
+                              }
                             },
                             icon: Icon(
-                              p.likes.contains(app.me)
+                              p.likedByMe
                                   ? Icons.favorite
                                   : Icons.favorite_border,
                               size: 18,
                               color: appAccentColor,
                             ),
-                            label: Text('${p.likes.length}'),
+                            label: Text('${p.likeCount}'),
                           ),
                           TextButton.icon(
                             onPressed: () async {
@@ -3723,8 +3296,17 @@ class _BoardTabState extends State<BoardTab> {
                                 'Сэтгэгдэл бичих...',
                               );
                               if (t != null && t.isNotEmpty) {
-                                p.comments.add((app.me!, t));
-                                app.change();
+                                try {
+                                  await app.addPostComment(p, t);
+                                } on Exception catch (error) {
+                                  if (c.mounted) {
+                                    ScaffoldMessenger.of(c).showSnackBar(
+                                      SnackBar(
+                                        content: Text(error.toString()),
+                                      ),
+                                    );
+                                  }
+                                }
                               }
                             },
                             icon: const Icon(
@@ -3748,6 +3330,7 @@ void addPostSheet(BuildContext context) {
   final text = TextEditingController();
   Uint8List? img;
   var category = 'Материал';
+  var submitting = false;
 
   showModalBottomSheet(
     context: context,
@@ -4047,19 +3630,33 @@ void addPostSheet(BuildContext context) {
                             fontSize: 14,
                           ),
                         ),
-                        onPressed: text.text.trim().isEmpty && img == null
+                        onPressed: (text.text.trim().isEmpty && img == null) ||
+                                submitting
                             ? null
-                            : () {
-                                app.posts.insert(
-                                  0,
-                                  Post(app.me!, text.text.trim(), img, null,
-                                      category),
-                                );
-                                app.change();
-                                Navigator.pop(ctx);
+                            : () async {
+                                setM(() => submitting = true);
+                                try {
+                                  await app.createPost(
+                                    text: text.text.trim(),
+                                    category: category,
+                                    image: img,
+                                  );
+                                  if (ctx.mounted) Navigator.pop(ctx);
+                                } on Exception catch (error) {
+                                  if (ctx.mounted) {
+                                    setM(() => submitting = false);
+                                    ScaffoldMessenger.of(ctx).showSnackBar(
+                                      SnackBar(
+                                        content: Text(error.toString()),
+                                      ),
+                                    );
+                                  }
+                                }
                               },
                         icon: const Icon(Icons.send_rounded, size: 17),
-                        label: const Text('Нийтлэх'),
+                        label: Text(
+                          submitting ? 'Нийтэлж байна...' : 'Нийтлэх',
+                        ),
                       ),
                     ),
                   ],

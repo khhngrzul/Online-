@@ -150,6 +150,7 @@ class UserProfileSerializer(serializers.ModelSerializer):
     phone_number = serializers.SerializerMethodField()
     course = serializers.SerializerMethodField()
     department = serializers.SerializerMethodField()
+    image = serializers.SerializerMethodField()
 
     class Meta:
         model = User
@@ -162,6 +163,7 @@ class UserProfileSerializer(serializers.ModelSerializer):
             'course',
             'department',
             'email',
+            'image',
         )
 
     def _profile(self, user):
@@ -185,3 +187,42 @@ class UserProfileSerializer(serializers.ModelSerializer):
     def get_department(self, user):
         profile = self._profile(user)
         return profile.department if profile else ''
+
+    def get_image(self, user):
+        profile = self._profile(user)
+        if not profile or not profile.image:
+            return None
+        request = self.context.get('request')
+        image_url = profile.image.url
+        return request.build_absolute_uri(image_url) if request else image_url
+
+
+class StudentDirectorySerializer(serializers.ModelSerializer):
+    name = serializers.SerializerMethodField()
+    image = serializers.SerializerMethodField()
+    is_online = serializers.BooleanField(read_only=True)
+
+    class Meta:
+        model = StudentProfile
+        fields = (
+            'student_code',
+            'name',
+            'department',
+            'course',
+            'image',
+            'is_online',
+        )
+
+    def get_name(self, profile):
+        user = profile.user
+        return f'{user.last_name} {user.first_name}'.strip() or user.username
+
+    def get_image(self, profile):
+        if not profile.image:
+            return None
+        request = self.context.get('request')
+        return (
+            request.build_absolute_uri(profile.image.url)
+            if request
+            else profile.image.url
+        )

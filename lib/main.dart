@@ -1,7 +1,10 @@
-import 'dart:ui' show ImageFilter;
+import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:liquid_bottom_nav_bar/liquid_bottom_nav_bar.dart';
+import 'chat_page.dart';
 import 'models.dart';
+import 'notifications.dart';
 import 'nevtreh.dart';
 import 'nuur.dart';
 import 'zar_chat.dart';
@@ -68,27 +71,323 @@ class Shell extends StatefulWidget {
   State<Shell> createState() => _ShellState();
 }
 
-class _ShellState extends State<Shell> {
+class _ShellState extends State<Shell> with WidgetsBindingObserver {
   int idx = 0;
-  final _profileDestinationKey = GlobalKey();
+  Timer? _notificationTimer;
+  Timer? _conversationTimer;
+  Timer? _presenceTimer;
+  Timer? _toastTimer;
+  OverlayEntry? _notificationToast;
+  bool _isAppActive = true;
+  int _boardFocusVersion = 0;
+  int? _pendingBoardPostId;
 
-  static const items = <(IconData, IconData, String)>[
-    (Icons.home_outlined, Icons.home, 'Нүүр'),
-    (Icons.storefront_outlined, Icons.storefront, 'Зар'),
-    (Icons.forum_outlined, Icons.forum, 'Самбар'),
-    (Icons.chat_bubble_outline, Icons.chat_bubble, 'Чат'),
-    (Icons.person_outline, Icons.person, 'Профайл'),
+  static const _baseItems = <LiquidNavItem>[
+    LiquidNavItem(
+      icon: Icons.home_outlined,
+      activeIcon: Icons.home,
+      label: 'Нүүр',
+    ),
+    LiquidNavItem(
+      icon: Icons.storefront_outlined,
+      activeIcon: Icons.storefront,
+      label: 'Зар',
+    ),
+    LiquidNavItem(
+      icon: Icons.forum_outlined,
+      activeIcon: Icons.forum,
+      label: 'Самбар',
+    ),
+    LiquidNavItem(
+      icon: Icons.chat_bubble_outline,
+      activeIcon: Icons.chat_bubble,
+      label: 'Чат',
+    ),
+    LiquidNavItem(
+      icon: Icons.person_outline,
+      activeIcon: Icons.person,
+      label: 'Профайл',
+    ),
   ];
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        unawaited(_pollNotifications());
+        unawaited(app.loadConversations());
+        unawaited(app.refreshPresence());
+      }
+    });
+    _notificationTimer = Timer.periodic(
+      const Duration(seconds: 2),
+      (_) {
+        if (_isAppActive) unawaited(_pollNotifications());
+      },
+    );
+    _conversationTimer = Timer.periodic(
+      const Duration(seconds: 4),
+      (_) {
+        if (_isAppActive) {
+          unawaited(app.loadConversations(force: true));
+        }
+      },
+    );
+    _presenceTimer = Timer.periodic(
+      const Duration(seconds: 20),
+      (_) {
+        if (_isAppActive) unawaited(app.refreshPresence());
+      },
+    );
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    _isAppActive = state == AppLifecycleState.resumed;
+    if (_isAppActive) {
+      unawaited(_pollNotifications());
+      unawaited(app.loadConversations(force: true));
+      unawaited(app.refreshPresence());
+    }
+  }
+
+  Future<void> _pollNotifications() async {
+    final previousIds =
+        app.notifications.map((notification) => notification.id).toSet();
+    final hadLoadedNotifications = app.notificationsLoaded;
+    await app.loadNotifications(force: true);
+    if (!mounted || !hadLoadedNotifications || app.notificationsError != null) {
+      return;
+    }
+
+    AppNotification? latest;
+    for (final notification in app.notifications) {
+      if (!previousIds.contains(notification.id)) {
+        latest = notification;
+        break;
+      }
+    }
+    if (latest != null) _showNotificationToast(latest);
+  }
+
+  void _showNotificationToast(AppNotification notification) {
+    _dismissNotificationToast();
+    final actor = app.users.putIfAbsent(
+      notification.actorCode,
+      () => User(notification.actorName, notification.actorCode, '', '', 1),
+    );
+    actor
+      ..name = notification.actorName
+      ..imageUrl = notification.actorImage;
+    final icon = switch (notification.kind) {
+      'message' => Icons.chat_bubble,
+      'like' => Icons.favorite,
+      'comment' => Icons.mode_comment,
+      _ => Icons.notifications,
+    };
+    final accent = notification.kind == 'like' ? const Color(0xFFE94057) : kPri;
+
+    _notificationToast = OverlayEntry(
+      builder: (context) => Positioned(
+        top: 0,
+        left: 12,
+        right: 12,
+        child: SafeArea(
+          child: TweenAnimationBuilder<double>(
+            tween: Tween(begin: -0.12, end: 0),
+            duration: const Duration(milliseconds: 280),
+            curve: Curves.easeOutCubic,
+            builder: (context, offset, child) => Transform.translate(
+              offset: Offset(0, offset * 100),
+              child: child,
+            ),
+            child: Material(
+              color: Colors.transparent,
+              child: InkWell(
+                borderRadius: BorderRadius.circular(20),
+                onTap: () {
+                  _dismissNotificationToast();
+                  unawaited(_openNotification(notification));
+                },
+                child: Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(20),
+                    boxShadow: [
+                      BoxShadow(
+                        color: kInk.withAlpha(35),
+                        blurRadius: 24,
+                        offset: const Offset(0, 8),
+                      ),
+                    ],
+                    border: Border.all(color: kSoft),
+                  ),
+                  child: Row(
+                    children: [
+                      Stack(
+                        clipBehavior: Clip.none,
+                        children: [
+                          avatar(actor, r: 23, showOnline: true),
+                          Positioned(
+                            right: -3,
+                            bottom: -2,
+                            child: Container(
+                              width: 19,
+                              height: 19,
+                              decoration: BoxDecoration(
+                                color: accent,
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                  color: Colors.white,
+                                  width: 2,
+                                ),
+                              ),
+                              child: Icon(icon, size: 10, color: Colors.white),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              notification.actorName,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: kInk,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              notification.text,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: Colors.black87,
+                                fontSize: 13,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            const Text(
+                              'Одоо · Харах',
+                              style: TextStyle(
+                                color: kPri,
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      if (notification.postImage != null)
+                        Padding(
+                          padding: const EdgeInsets.only(left: 10),
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(10),
+                            child: Image.network(
+                              notification.postImage!,
+                              width: 48,
+                              height: 48,
+                              fit: BoxFit.cover,
+                              errorBuilder: (_, __, ___) => Icon(
+                                icon,
+                                color: accent,
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    Overlay.of(context).insert(_notificationToast!);
+    _toastTimer = Timer(
+      const Duration(seconds: 5),
+      _dismissNotificationToast,
+    );
+  }
+
+  void _dismissNotificationToast() {
+    _toastTimer?.cancel();
+    _toastTimer = null;
+    _notificationToast?.remove();
+    _notificationToast = null;
+  }
+
+  Future<void> _openNotification(AppNotification notification) async {
+    if (!mounted) return;
+    if (notification.kind == 'message') {
+      final actor = app.users[notification.actorCode];
+      if (actor == null) return;
+      await Navigator.push(
+        context,
+        MaterialPageRoute(builder: (_) => ChatPage(actor)),
+      );
+    } else {
+      _pendingBoardPostId = notification.postId;
+      _boardFocusVersion++;
+      final requestVersion = _boardFocusVersion;
+      setState(() => idx = 2);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _boardFocusVersion == requestVersion) {
+          _pendingBoardPostId = null;
+        }
+      });
+    }
+  }
+
+  void _openNotifications() {
+    unawaited(
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) =>
+              NotificationsPage(onOpenNotification: _openNotification),
+        ),
+      ),
+    );
+  }
+
+  void _selectTab(int index) {
+    setState(() => idx = index);
+    if (index == 4) {
+      unawaited(app.loadItems(force: true));
+      unawaited(app.loadPosts(force: true));
+    }
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _notificationTimer?.cancel();
+    _conversationTimer?.cancel();
+    _presenceTimer?.cancel();
+    _dismissNotificationToast();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     final tabs = [
-      HomeTab(
-        onOpenTab: (index) => setState(() => idx = index),
-        profileDestinationKey: _profileDestinationKey,
-      ),
+      HomeTab(onOpenNotifications: _openNotifications),
       const MarketTab(),
-      const BoardTab(),
+      BoardTab(
+        key: ValueKey(_boardFocusVersion),
+        focusPostId: _pendingBoardPostId,
+      ),
       const ChatsTab(),
       const ProfileTab(),
     ];
@@ -116,162 +415,32 @@ class _ShellState extends State<Shell> {
             )),
         _ => null,
       },
-      bottomNavigationBar: _GlassBottomNavBar(
-        currentIndex: idx,
-        items: items,
-        onTap: (index) => setState(() => idx = index),
-        profileDestinationKey: _profileDestinationKey,
-      ),
-    );
-  }
-}
-
-class _GlassBottomNavBar extends StatelessWidget {
-  const _GlassBottomNavBar({
-    required this.currentIndex,
-    required this.items,
-    required this.onTap,
-    required this.profileDestinationKey,
-  });
-
-  final int currentIndex;
-  final List<(IconData, IconData, String)> items;
-  final ValueChanged<int> onTap;
-  final GlobalKey profileDestinationKey;
-
-  @override
-  Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    return SafeArea(
-      top: false,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(30),
-          child: BackdropFilter(
-            filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
-            child: Container(
-              height: 58,
-              padding: const EdgeInsets.all(4),
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [
-                    (isDark ? const Color(0xFF402A34) : Colors.white)
-                        .withValues(alpha: 0.88),
-                    (isDark ? const Color(0xFF291B22) : Colors.white)
-                        .withValues(alpha: 0.76),
-                  ],
-                ),
-                borderRadius: BorderRadius.circular(30),
-                border: Border.all(
-                  color: (isDark ? const Color(0xFF9A6578) : kPri)
-                      .withValues(alpha: 0.24),
-                  width: 1.2,
-                ),
-                boxShadow: [
-                  BoxShadow(
-                    color: kInk.withValues(alpha: 0.14),
-                    blurRadius: 22,
-                    offset: const Offset(0, 7),
-                  ),
-                  BoxShadow(
-                    color: (isDark ? const Color(0xFFB96882) : Colors.white)
-                        .withValues(alpha: isDark ? 0.10 : 0.6),
-                    blurRadius: 8,
-                    offset: const Offset(-2, -2),
-                  ),
-                ],
-              ),
-              child: LayoutBuilder(
-                builder: (context, constraints) => GestureDetector(
-                  behavior: HitTestBehavior.translucent,
-                  onHorizontalDragUpdate: (details) {
-                    final index = (details.localPosition.dx *
-                            items.length /
-                            constraints.maxWidth)
-                        .floor()
-                        .clamp(0, items.length - 1);
-                    if (index != currentIndex) onTap(index);
-                  },
-                  child: Row(
-                    children: [
-                      for (var index = 0; index < items.length; index++)
-                        Expanded(
-                          child: AnimatedContainer(
-                            duration: const Duration(milliseconds: 220),
-                            curve: Curves.easeOutCubic,
-                            margin: const EdgeInsets.symmetric(horizontal: 2),
-                            decoration: BoxDecoration(
-                              color: index == currentIndex
-                                  ? (isDark
-                                      ? const Color(0xFF8D435D)
-                                      : const Color(0xFFD393A2))
-                                  : Colors.transparent,
-                              borderRadius: BorderRadius.circular(24),
-                              boxShadow: index == currentIndex
-                                  ? [
-                                      BoxShadow(
-                                        color: kPri.withValues(alpha: 0.2),
-                                        blurRadius: 10,
-                                        offset: const Offset(0, 3),
-                                      ),
-                                    ]
-                                  : null,
-                            ),
-                            child: Material(
-                              color: Colors.transparent,
-                              child: InkWell(
-                                key: index == 4
-                                    ? profileDestinationKey
-                                    : ValueKey('bottom-nav-$index'),
-                                borderRadius: BorderRadius.circular(24),
-                                onTap: () => onTap(index),
-                                child: Column(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
-                                    Icon(
-                                      index == currentIndex
-                                          ? items[index].$2
-                                          : items[index].$1,
-                                      size: 18,
-                                      color: index == currentIndex
-                                          ? Colors.white
-                                          : (isDark
-                                              ? const Color(0xFFE0A0B2)
-                                                  .withValues(alpha: 0.9)
-                                              : kPri.withValues(alpha: 0.82)),
-                                    ),
-                                    const SizedBox(height: 2),
-                                    Text(
-                                      items[index].$3,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: TextStyle(
-                                        color: index == currentIndex
-                                            ? Colors.white
-                                            : (isDark
-                                                ? const Color(0xFFE0A0B2)
-                                                    .withValues(alpha: 0.9)
-                                                : kPri.withValues(alpha: 0.82)),
-                                        fontSize: 9,
-                                        fontWeight: index == currentIndex
-                                            ? FontWeight.w800
-                                            : FontWeight.w600,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
+      bottomNavigationBar: ListenableBuilder(
+        listenable: app,
+        builder: (_, __) => LiquidBottomNavBar(
+          currentIndex: idx,
+          items: _baseItems,
+          onTap: _selectTab,
+          onDrag: _selectTab,
+          height: 56,
+          iconSize: 20,
+          showLabel: true,
+          margin: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+          liquidColor: kPri,
+          activeIconColor: Colors.white,
+          inactiveIconColor: kPri,
+          containerColor: Colors.white,
+          borderSide: const BorderSide(color: kSoft),
+          borderRadius: const BorderRadius.all(Radius.circular(28)),
+          labelStyle: const TextStyle(
+            color: kPri,
+            fontSize: 10,
+            fontWeight: FontWeight.w600,
+          ),
+          activeLabelStyle: const TextStyle(
+            color: Colors.white,
+            fontSize: 10,
+            fontWeight: FontWeight.w700,
           ),
         ),
       ),

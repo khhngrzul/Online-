@@ -1,19 +1,68 @@
 
-from rest_framework import viewsets
-from rest_framework.permissions import AllowAny
-from django.db.models import Q
+from django.contrib.auth import get_user_model
+from django.db.models import Prefetch, Q
+from django.utils import timezone
+from rest_framework import mixins, status, viewsets
+from rest_framework.decorators import action
+from rest_framework.exceptions import NotFound, ValidationError
+from rest_framework.permissions import (
+    SAFE_METHODS,
+    AllowAny,
+    BasePermission,
+    IsAuthenticated,
+    IsAuthenticatedOrReadOnly,
+)
+from rest_framework.response import Response
 
-from .models import Item, Category
-from .serializers import ItemSerializer, CategorySerializer
+from accounts.models import StudentProfile
+
+from .models import (
+    ChatMessage,
+    Item,
+    ItemFavorite,
+    Category,
+    Notification,
+    Post,
+    PostComment,
+    PostLike,
+)
+from .serializers import (
+    ChatMessageSerializer,
+    ItemSerializer,
+    CategorySerializer,
+    NotificationSerializer,
+    PostSerializer,
+    PostCommentSerializer,
+)
+
+User = get_user_model()
+
+
+class IsOwnerOrReadOnly(BasePermission):
+    def has_object_permission(self, request, view, obj):
+        return request.method in SAFE_METHODS or obj.owner_id == request.user.id
 
 
 class ItemViewSet(viewsets.ModelViewSet):
-    permission_classes = [AllowAny]
+    permission_classes = [IsAuthenticatedOrReadOnly, IsOwnerOrReadOnly]
     queryset = Item.objects.all().order_by('-created_at')
     serializer_class = ItemSerializer
 
+    def get_permissions(self):
+        if self.action == 'favorite':
+            return [IsAuthenticated()]
+        return super().get_permissions()
+
     def get_queryset(self):
-        items = Item.objects.select_related('category').all()
+        items = Item.objects.select_related('category', 'owner').all()
+        if self.request.user.is_authenticated:
+            items = items.prefetch_related(
+                Prefetch(
+                    'favorites',
+                    queryset=ItemFavorite.objects.filter(user=self.request.user),
+                    to_attr='request_user_favorites',
+                ),
+            )
 
         # Зарны нэр болон тайлбараар хайх
         search = self.request.query_params.get('search')
@@ -59,8 +108,205 @@ class ItemViewSet(viewsets.ModelViewSet):
 
         return items
 
+    def perform_create(self, serializer):
+        user = self.request.user
+        serializer.save(
+            owner=user,
+            owner_name=user.get_full_name().strip() or user.username,
+        )
+
+    @action(detail=True, methods=['post'])
+    def favorite(self, request, pk=None):
+        item = self.get_object()
+        favorite, created = ItemFavorite.objects.get_or_create(
+            item=item,
+            user=request.user,
+        )
+        if not created:
+            favorite.delete()
+        return Response({'is_favorite': created})
+
 
 class CategoryViewSet(viewsets.ModelViewSet):
     permission_classes = [AllowAny]
     queryset = Category.objects.all()
     serializer_class = CategorySerializer
+
+
+class PostViewSet(
+    mixins.CreateModelMixin,
+    mixins.ListModelMixin,
+    viewsets.GenericViewSet,
+):
+    queryset = Post.objects.select_related(
+        'author',
+        'author__student_profile',
+    ).prefetch_related(
+        'likes',
+        'comments__author',
+    ).order_by('-created_at')
+    serializer_class = PostSerializer
+
+    def get_permissions(self):
+        if self.action in ('create', 'like') or (
+            self.action == 'comments' and self.request.method == 'POST'
+        ):
+            return [IsAuthenticated()]
+        return [AllowAny()]
+
+    @action(detail=True, methods=['post'])
+    def like(self, request, pk=None):
+        post = self.get_object()
+        like, created = PostLike.objects.get_or_create(
+            post=post,
+            user=request.user,
+        )
+        if created:
+            if post.author_id != request.user.id:
+                Notification.objects.get_or_create(
+                    recipient=post.author,
+                    actor=request.user,
+                    kind=Notification.Kind.LIKE,
+                    post=post,
+                    defaults={
+                        'text': 'Таны нийтлэлд дуртай гэж тэмдэглэлээ.',
+                    },
+                )
+        else:
+            like.delete()
+        return Response({
+            'liked': created,
+            'like_count': post.likes.count(),
+        })
+
+    @action(detail=True, methods=['get', 'post'])
+    def comments(self, request, pk=None):
+        post = self.get_object()
+        if request.method == 'GET':
+            comments = PostCommentSerializer(
+                post.comments.select_related('author').all(),
+                many=True,
+                context={'request': request},
+            )
+            return Response(comments.data)
+
+        serializer = PostCommentSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        comment = serializer.save(post=post, author=request.user)
+        if post.author_id != request.user.id:
+            Notification.objects.create(
+                recipient=post.author,
+                actor=request.user,
+                kind=Notification.Kind.COMMENT,
+                text='Таны нийтлэлд сэтгэгдэл бичлээ.',
+                post=post,
+            )
+        return Response(
+            PostCommentSerializer(comment).data,
+            status=status.HTTP_201_CREATED,
+        )
+
+
+class ChatMessageViewSet(
+    mixins.CreateModelMixin,
+    mixins.ListModelMixin,
+    viewsets.GenericViewSet,
+):
+    serializer_class = ChatMessageSerializer
+    permission_classes = [IsAuthenticated]
+
+    def get_queryset(self):
+        other_code = self.request.query_params.get('with')
+        if not other_code:
+            raise ValidationError({'with': 'Оюутны код шаардлагатай.'})
+        other = User.objects.filter(
+            username__iexact=other_code,
+            is_active=True,
+        ).first()
+        if other is None:
+            raise NotFound('Оюутан олдсонгүй.')
+        user = self.request.user
+        return ChatMessage.objects.filter(
+            Q(sender=user, recipient=other) |
+            Q(sender=other, recipient=user)
+        ).select_related('sender', 'recipient').order_by('created_at', 'id')
+
+    def perform_create(self, serializer):
+        message = serializer.save(sender=self.request.user)
+        Notification.objects.create(
+            recipient=message.recipient,
+            actor=message.sender,
+            kind=Notification.Kind.MESSAGE,
+            text=message.text[:255],
+        )
+
+    @action(detail=False, methods=['get'])
+    def conversations(self, request):
+        messages = ChatMessage.objects.filter(
+            Q(sender=request.user) | Q(recipient=request.user)
+        ).select_related(
+            'sender',
+            'recipient',
+            'sender__student_profile',
+            'recipient__student_profile',
+        ).order_by('-created_at', '-id')
+
+        conversations = []
+        seen_user_ids = set()
+        for message in messages:
+            other = (
+                message.recipient
+                if message.sender_id == request.user.id
+                else message.sender
+            )
+            if other.id in seen_user_ids:
+                continue
+            seen_user_ids.add(other.id)
+            try:
+                profile = other.student_profile
+            except StudentProfile.DoesNotExist:
+                profile = None
+            name = f'{other.last_name} {other.first_name}'.strip()
+            image_url = (
+                request.build_absolute_uri(profile.image.url)
+                if profile and profile.image
+                else None
+            )
+            conversations.append({
+                'student_code': (
+                    profile.student_code if profile else other.username
+                ),
+                'name': name or other.username,
+                'department': profile.department if profile else '',
+                'course': profile.course if profile else '',
+                'image': image_url,
+                'last_message': message.text,
+                'created_at': message.created_at,
+            })
+
+        return Response(conversations, status=status.HTTP_200_OK)
+
+
+class NotificationViewSet(
+    mixins.ListModelMixin,
+    viewsets.GenericViewSet,
+):
+    serializer_class = NotificationSerializer
+    permission_classes = [IsAuthenticated]
+
+    def get_queryset(self):
+        return Notification.objects.filter(
+            recipient=self.request.user,
+        ).select_related(
+            'actor',
+            'actor__student_profile',
+            'post',
+        )[:100]
+
+    @action(detail=False, methods=['post'])
+    def mark_read(self, request):
+        Notification.objects.filter(
+            recipient=request.user,
+            read_at__isnull=True,
+        ).update(read_at=timezone.now())
+        return Response(status=status.HTTP_204_NO_CONTENT)
