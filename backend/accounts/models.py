@@ -36,8 +36,7 @@ class StudentProfile(models.Model):
         )
 
     def __str__(self):
-<<<<<<< HEAD
-        return self.student_code
+        return self.student_code or f'{self.user.get_full_name()} ({self.get_role_display()})'
 
 
 class TuitionBalance(models.Model):
@@ -96,6 +95,3 @@ class TuitionBalance(models.Model):
             f'{self.profile.student_code} · '
             f'{self.academic_year} · {self.semester}'
         )
-=======
-        return self.student_code or f'{self.user.get_full_name()} ({self.get_role_display()})'
->>>>>>> 54db0a2e8447c17582f9cac0e8531a5da42e6e3c
