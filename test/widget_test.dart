@@ -1,13 +1,7 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+<<<<<<< Updated upstream
 import 'package:campus_hub/main.dart';
 import 'package:campus_hub/models.dart';
 import 'package:campus_hub/nevtreh.dart';
@@ -493,5 +487,173 @@ void main() {
     await tester.pump();
 
     expect(find.text('Хадгалсан ном'), findsOneWidget);
+=======
+import 'package:onlinezah/login.dart';
+import 'package:onlinezah/main.dart';
+import 'package:onlinezah/password_requirements.dart';
+import 'package:onlinezah/password_validation.dart';
+import 'package:onlinezah/register.dart';
+
+void main() {
+  group('New password validation', () {
+    test('accepts a password without a special character', () {
+      expect(validateNewPassword('Abcdefg1'), isNull);
+    });
+
+    test('requires mixed case, a digit, and 8 to 20 characters', () {
+      expect(
+        validateNewPassword('abcdefg1'),
+        'Том, жижиг англи үсэг болон тоо агуулсан байх ёстой',
+      );
+      expect(
+        validateNewPassword('Abcdefgh'),
+        'Том, жижиг англи үсэг болон тоо агуулсан байх ёстой',
+      );
+      expect(validateNewPassword('Abc1'), 'Нууц үг 8-20 тэмдэгт байх ёстой');
+      expect(
+        validateNewPassword('Abcdefghijklmnopqrst1'),
+        'Нууц үг 8-20 тэмдэгт байх ёстой',
+      );
+      expect(validateNewPassword('Abcdefghijklmnopqrs1'), isNull);
+    });
+  });
+
+  testWidgets('Password requirement indicators update while typing', (
+    WidgetTester tester,
+  ) async {
+    final passwordController = TextEditingController();
+    final confirmationController = TextEditingController();
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: Column(
+              children: [
+                TextField(controller: passwordController),
+                PasswordRequirements(
+                  controller: passwordController,
+                  activeColor: Colors.red,
+                  textColor: Colors.black,
+                  mutedColor: Colors.grey,
+                ),
+                TextField(controller: confirmationController),
+                PasswordMatchHint(
+                  passwordController: passwordController,
+                  confirmationController: confirmationController,
+                  activeColor: Colors.red,
+                  textColor: Colors.black,
+                  mutedColor: Colors.grey,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+
+    expect(find.byIcon(Icons.check_box_rounded), findsNothing);
+    await tester.enterText(find.byType(TextField).at(0), 'Abcdefg1');
+    await tester.enterText(find.byType(TextField).at(1), 'Abcdefg1');
+    await tester.pump();
+    expect(find.byIcon(Icons.check_box_rounded), findsNWidgets(3));
+
+    passwordController.dispose();
+    confirmationController.dispose();
+  });
+
+  testWidgets('Snail idle animation keeps moving', (WidgetTester tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(home: Scaffold(body: AnimatedSnailMascot())),
+    );
+
+    final snail = find.byType(AnimatedSnailMascot);
+    final firstOffset = tester
+        .widget<Transform>(
+          find.descendant(of: snail, matching: find.byType(Transform)).first,
+        )
+        .transform
+        .getTranslation()
+        .y;
+
+    await tester.pump(const Duration(milliseconds: 450));
+
+    final nextOffset = tester
+        .widget<Transform>(
+          find.descendant(of: snail, matching: find.byType(Transform)).first,
+        )
+        .transform
+        .getTranslation()
+        .y;
+
+    expect(nextOffset, isNot(firstOffset));
+  });
+
+  testWidgets('Login shows the snail form and opens registration', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(const MyApp());
+
+    expect(find.text('Нэвтрэх'), findsOneWidget);
+    expect(find.text('Оюутны код'), findsOneWidget);
+    expect(find.text('Нууц үг'), findsOneWidget);
+    expect(
+      tester
+          .widget<Container>(find.byKey(const ValueKey('login-card')))
+          .decoration,
+      isA<BoxDecoration>().having(
+        (decoration) => decoration.color,
+        'background color',
+        Colors.white,
+      ),
+    );
+
+    final snail = find.byKey(const ValueKey('snail-mascot'));
+    final loginTab = find.text('Нэвтрэх');
+    expect(
+      tester.getTopLeft(snail).dy,
+      lessThan(tester.getTopLeft(loginTab).dy),
+    );
+
+    await tester.tap(find.text('Бүртгүүлэх'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+
+    expect(find.byType(SchoolRegisterScreen), findsOneWidget);
+    expect(find.byType(AnimatedSnailMascot), findsOneWidget);
+
+    final mascotState = tester.state<AnimatedSnailMascotState>(
+      find.byType(AnimatedSnailMascot),
+    );
+    final mascot = find.byType(AnimatedSnailMascot);
+    final registerButton = find.text('БҮРТГҮҮЛЭХ');
+    final mascotTopBeforeScroll = tester.getTopLeft(mascot).dy;
+    expect(mascotState.isReacting, isFalse);
+
+    await tester.ensureVisible(registerButton);
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(tester.getTopLeft(mascot).dy, closeTo(mascotTopBeforeScroll, 4));
+
+    await tester.tap(registerButton);
+    await tester.pump();
+
+    expect(mascotState.isReacting, isTrue);
+  });
+
+  testWidgets('Registration phone number accepts at most eight digits', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(const MaterialApp(home: SchoolRegisterScreen()));
+
+    final phoneField = find.byWidgetPredicate(
+      (widget) =>
+          widget is TextField && widget.keyboardType == TextInputType.phone,
+    );
+
+    await tester.enterText(phoneField, '12ab34567890');
+    await tester.pump();
+
+    expect(tester.widget<TextField>(phoneField).controller!.text, '12345678');
+>>>>>>> Stashed changes
   });
 }
