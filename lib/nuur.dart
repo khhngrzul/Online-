@@ -1464,7 +1464,7 @@ class _HomeGleam extends StatelessWidget {
             Positioned.fill(
               child: IgnorePointer(
                 child: CustomPaint(
-                  key: const ValueKey('home-3d-depth-background'),
+                  key: const ValueKey('home-background-hologram'),
                   painter: _DepthBackgroundPainter(
                     progress: progress,
                     isDark: app.isDarkMode,
@@ -1928,15 +1928,134 @@ class _HomeTopMenus extends StatelessWidget {
 
 // ===== НҮҮР =====
 
-class HomeTab extends StatelessWidget {
+class _HomeAnnouncementCard extends StatelessWidget {
+  const _HomeAnnouncementCard({
+    super.key,
+    required this.index,
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+  });
+
+  final int index;
+  final String icon;
+  final String title;
+  final String subtitle;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Material(
+        color: Colors.transparent,
+        child: InkWell(
+          key: ValueKey('home-announcement-card-$index'),
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(20),
+          child: Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: appSurfaceColor,
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: appSoftColor),
+              boxShadow: [
+                BoxShadow(
+                  color: kPri.withValues(alpha: 0.1),
+                  blurRadius: 16,
+                  offset: const Offset(0, 7),
+                ),
+              ],
+            ),
+            child: Row(
+              children: [
+                Container(
+                  width: 44,
+                  height: 44,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: appSoftColor,
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: Text(icon, style: const TextStyle(fontSize: 23)),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: appTextColor,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        subtitle,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: appMutedTextColor,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 6),
+                Icon(Icons.arrow_forward_ios_rounded,
+                    size: 15, color: appAccentColor),
+              ],
+            ),
+          ),
+        ),
+      );
+}
+
+class HomeTab extends StatefulWidget {
   const HomeTab({
     super.key,
     required this.onOpenTab,
     required this.profileDestinationKey,
+    required this.onOpenNotifications,
   });
 
   final ValueChanged<int> onOpenTab;
   final GlobalKey profileDestinationKey;
+  final VoidCallback onOpenNotifications;
+
+  @override
+  State<HomeTab> createState() => _HomeTabState();
+}
+
+class _HomeTabState extends State<HomeTab> {
+  int _activeAnnouncement = 0;
+  Timer? _announcementTimer;
+
+  ValueChanged<int> get onOpenTab => widget.onOpenTab;
+  GlobalKey get profileDestinationKey => widget.profileDestinationKey;
+  VoidCallback get onOpenNotifications => widget.onOpenNotifications;
+
+  @override
+  void initState() {
+    super.initState();
+    _announcementTimer = Timer.periodic(const Duration(seconds: 5), (_) {
+      if (!mounted) return;
+      setState(() {
+        _activeAnnouncement =
+            (_activeAnnouncement + 1) % _homeAnnouncements.length;
+      });
+    });
+  }
+
+  @override
+  void dispose() {
+    _announcementTimer?.cancel();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
@@ -3134,27 +3253,6 @@ class BoardTab extends StatefulWidget {
 class _BoardTabState extends State<BoardTab> {
   String query = '';
   String category = 'Бүгд';
-
-  List<Post> _visiblePosts() {
-    final visiblePosts = app.posts.where((post) {
-      final matchesQuery = query.isEmpty ||
-          post.text.toLowerCase().contains(query.toLowerCase()) ||
-          post.author.name.toLowerCase().contains(query.toLowerCase());
-      final matchesCategory = category == 'Бүгд' || post.category == category;
-      return matchesQuery && matchesCategory;
-    }).toList();
-
-    final focusedPostId = widget.focusPostId;
-    if (focusedPostId != null) {
-      visiblePosts.sort((a, b) {
-        final aIsFocused = a.backendId == focusedPostId;
-        final bIsFocused = b.backendId == focusedPostId;
-        if (aIsFocused == bIsFocused) return 0;
-        return aIsFocused ? -1 : 1;
-      });
-    }
-    return visiblePosts;
-  }
 
   @override
   void initState() {
