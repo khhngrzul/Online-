@@ -254,6 +254,7 @@ class AppState extends ChangeNotifier {
   bool itemsLoading = false;
   bool itemsLoaded = false;
   final darkMode = ValueNotifier<bool>(false);
+  bool get isDarkMode => darkMode.value;
   String? itemsError;
   bool postsLoading = false;
   bool postsLoaded = false;

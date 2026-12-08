@@ -1,16 +1,1813 @@
 import 'dart:async';
+import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' show ImageFilter;
 import 'package:flutter/material.dart';
 import 'models.dart';
-import 'student_profile.dart';
-import 'student_search.dart';
+import 'zar_chat.dart';
+
+const _homeAnnouncements = <(String, String, String)>[
+  ('🎬', 'MOVIE CLUB — шинэ элсэлт', 'Баасан бүр 18:00'),
+  ('🎓', 'Эрдэм шинжилгээний хурал XII', '11-р сарын 30 хүртэл'),
+  ('🏀', 'Сагсан бөмбөгийн лиг', 'Спорт заалд бүртгүүлнэ'),
+];
+const _homeJobFilters = ['Бүгд', 'Дадлага', 'Цагийн ажил', 'Контент'];
+
+Widget _homeHeaderTag(IconData icon, String label) => Container(
+      constraints: const BoxConstraints(maxWidth: 260),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.14),
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 14, color: Colors.white),
+          const SizedBox(width: 6),
+          Flexible(
+            child: Text(
+              label.isEmpty ? 'Оюутан' : label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 11,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+
+void _showHomeInfo(BuildContext context, String heading, String message) {
+  unawaited(
+    _showWithBlur<void>(
+      context,
+      () => showDialog<void>(
+        context: context,
+        useRootNavigator: true,
+        barrierColor: Colors.transparent,
+        builder: (context) => AlertDialog(
+          title: Text(heading),
+          content: Text(message),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Хаах'),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+void _showJobDetails(BuildContext context, Job job) {
+  unawaited(
+    _showWithBlur<void>(
+      context,
+      () => showModalBottomSheet<void>(
+        context: context,
+        useRootNavigator: true,
+        isScrollControlled: true,
+        backgroundColor: Colors.transparent,
+        barrierColor: Colors.transparent,
+        builder: (sheetContext) => SafeArea(
+          top: false,
+          child: Container(
+            decoration: BoxDecoration(
+              color: appSurfaceColor,
+              borderRadius:
+                  const BorderRadius.vertical(top: Radius.circular(28)),
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SizedBox(
+                  height: 190,
+                  width: double.infinity,
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      Image.network(
+                        job.emoji,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, __, ___) => ColoredBox(
+                          color: appSoftColor,
+                          child: const Center(
+                            child: Icon(Icons.work_rounded, size: 52),
+                          ),
+                        ),
+                      ),
+                      DecoratedBox(
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            colors: [
+                              Colors.black.withValues(alpha: 0.18),
+                              Colors.transparent,
+                              Colors.black.withValues(alpha: 0.54),
+                            ],
+                          ),
+                        ),
+                      ),
+                      Positioned(
+                        left: 18,
+                        bottom: 18,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 7,
+                          ),
+                          decoration: BoxDecoration(
+                            color: appAccentColor,
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          child: Text(
+                            job.category,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                      ),
+                      Positioned(
+                        right: 12,
+                        top: 12,
+                        child: IconButton.filledTonal(
+                          tooltip: 'Хаах',
+                          onPressed: () => Navigator.pop(sheetContext),
+                          icon: const Icon(Icons.close_rounded),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 18, 20, 22),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        job.title,
+                        style: TextStyle(
+                          color: appTextColor,
+                          fontSize: 21,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Row(
+                        children: [
+                          Icon(Icons.business_rounded,
+                              size: 17, color: appMutedTextColor),
+                          const SizedBox(width: 7),
+                          Text(job.company,
+                              style: TextStyle(color: appMutedTextColor)),
+                        ],
+                      ),
+                      const SizedBox(height: 16),
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(14),
+                        decoration: BoxDecoration(
+                          color: appSoftColor,
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                        child: Row(
+                          children: [
+                            Icon(Icons.payments_rounded, color: appAccentColor),
+                            const SizedBox(width: 10),
+                            Text(
+                              job.pay,
+                              style: TextStyle(
+                                color: appAccentColor,
+                                fontWeight: FontWeight.w800,
+                                fontSize: 16,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      Text(
+                        'Оюутнуудад зориулсан ${job.category.toLowerCase()} '
+                        'боломж. Дэлгэрэнгүй мэдээллийг ажил олгогчоос лавлана уу.',
+                        style: TextStyle(
+                          color: appMutedTextColor,
+                          height: 1.45,
+                        ),
+                      ),
+                      const SizedBox(height: 18),
+                      SizedBox(
+                        width: double.infinity,
+                        child: FilledButton(
+                          onPressed: () => Navigator.pop(sheetContext),
+                          style: FilledButton.styleFrom(
+                            backgroundColor: appAccentColor,
+                            minimumSize: const Size.fromHeight(48),
+                          ),
+                          child: const Text('Хаах'),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+void showHelpCenter(BuildContext context) {
+  unawaited(
+    _showWithBlur<void>(
+      context,
+      () => showModalBottomSheet<void>(
+        context: context,
+        useRootNavigator: true,
+        isScrollControlled: true,
+        backgroundColor: Colors.transparent,
+        barrierColor: Colors.transparent,
+        builder: (context) => SafeArea(
+          top: false,
+          child: Container(
+            key: const ValueKey('help-center-surface'),
+            constraints: BoxConstraints(
+              maxHeight: MediaQuery.sizeOf(context).height * 0.78,
+            ),
+            height: MediaQuery.sizeOf(context).height * 0.72,
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+            decoration: BoxDecoration(
+              color: appRaisedSurfaceColor,
+              borderRadius: const BorderRadius.vertical(
+                top: Radius.circular(28),
+              ),
+              border: Border.all(
+                color: appAccentColor.withValues(alpha: 0.18),
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black
+                      .withValues(alpha: app.isDarkMode ? 0.4 : 0.12),
+                  blurRadius: 28,
+                  offset: const Offset(0, -6),
+                ),
+              ],
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 42,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: appAccentColor.withValues(alpha: 0.42),
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                ),
+                const SizedBox(height: 18),
+                Row(
+                  children: [
+                    Container(
+                      width: 46,
+                      height: 46,
+                      decoration: BoxDecoration(
+                        gradient: const LinearGradient(
+                          colors: [Color(0xFF8D1538), Color(0xFFD66C88)],
+                        ),
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      child: const Icon(
+                        Icons.support_agent_rounded,
+                        color: Colors.white,
+                        size: 25,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'AI туслах',
+                            style: TextStyle(
+                              color: appTextColor,
+                              fontSize: 19,
+                              fontWeight: FontWeight.w900,
+                            ),
+                          ),
+                          Text(
+                            'Чиглүүлэгтэй · хурдан хариулт',
+                            style: TextStyle(
+                              color: appMutedTextColor,
+                              fontSize: 12,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: 'Хаах',
+                      onPressed: () => Navigator.pop(context),
+                      icon: const Icon(Icons.close_rounded),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                const Expanded(child: _GuidedAssistantChat()),
+              ],
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+class _GuidedAssistantChat extends StatefulWidget {
+  const _GuidedAssistantChat();
+
+  @override
+  State<_GuidedAssistantChat> createState() => _GuidedAssistantChatState();
+}
+
+class _GuidedAssistantChatState extends State<_GuidedAssistantChat> {
+  static const _prompts = [
+    'Нэвтрэхэд асуудал гарвал яах вэ?',
+    'Клубт яаж нэгдэх вэ?',
+    'Төлбөрийн мэдээлэл хаана байна?',
+  ];
+
+  final _messages = <(bool, String)>[
+    (
+      false,
+      'Сайн уу! Юу хэрэгтэй байгааг сонгоорой. Би алхам алхмаар тусалъя.'
+    ),
+  ];
+  final _input = TextEditingController();
+  final _scrollController = ScrollController();
+
+  @override
+  void dispose() {
+    _input.dispose();
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  String _answerFor(String question) {
+    final normalized = question.toLowerCase();
+    if (normalized.contains('нэвтр') || normalized.contains('нууц үг')) {
+      return 'Интернет холболтоо шалгаад сургуулийн эрхээрээ дахин нэвтэрч үзээрэй. '
+          'Асуудал хэвээр байвал нууц үг сэргээх хэсгийг ашиглах эсвэл сургуулийн системийн админтай холбогдоно уу.';
+    }
+    if (normalized.contains('клуб')) {
+      return 'Клубын карт дээрх “Клубт нэгдэх” товчийг дарна. '
+          'Карт дээр дарж клубын дэлгэрэнгүй мэдээллийг үзээрэй.';
+    }
+    if (normalized.contains('төлбөр') ||
+        normalized.contains('санхүү') ||
+        normalized.contains('сургалтын төлбөр')) {
+      return 'Төлбөрийн бодит дүнг эндээс баталгаажуулах боломжгүй. '
+          'Сургуулийн албан ёсны санхүүгийн алба эсвэл системийн мэдээллээс шалгаарай.';
+    }
+    return 'Энэ асуултад одоогоор бэлэн чиглүүлэг алга. Доорх сэдвүүдээс сонгох эсвэл '
+        'нэвтрэх, клуб, төлбөрийн талаар асуугаарай.';
+  }
+
+  void _send(String text) {
+    final question = text.trim();
+    if (question.isEmpty) return;
+    setState(() {
+      _messages
+        ..add((true, question))
+        ..add((false, _answerFor(question)));
+    });
+    _input.clear();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_scrollController.hasClients) {
+        _scrollController.animateTo(
+          _scrollController.position.maxScrollExtent,
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOut,
+        );
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => Column(
+        children: [
+          Expanded(
+            child: ListView(
+              controller: _scrollController,
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              children: [
+                for (var index = 0; index < _messages.length; index++)
+                  _AssistantMessage(
+                    isUser: _messages[index].$1,
+                    text: _messages[index].$2,
+                    key: ValueKey('assistant-message-$index'),
+                  ),
+                if (_messages.length == 1)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        for (final prompt in _prompts)
+                          ActionChip(
+                            label: Text(prompt),
+                            onPressed: () => _send(prompt),
+                            labelStyle: TextStyle(
+                              color: appTextColor,
+                              fontSize: 12,
+                            ),
+                            backgroundColor: appRaisedSurfaceColor,
+                            side: BorderSide(
+                              color: appAccentColor.withValues(alpha: 0.28),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  controller: _input,
+                  textInputAction: TextInputAction.send,
+                  onSubmitted: _send,
+                  decoration: InputDecoration(
+                    hintText: 'Асуултаа бичээрэй...',
+                    filled: true,
+                    fillColor: appRaisedSurfaceColor,
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 12,
+                    ),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(24),
+                      borderSide: BorderSide.none,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              IconButton.filled(
+                tooltip: 'Илгээх',
+                onPressed: () => _send(_input.text),
+                style: IconButton.styleFrom(backgroundColor: appAccentColor),
+                icon: const Icon(Icons.send_rounded),
+              ),
+            ],
+          ),
+        ],
+      );
+}
+
+class _AssistantMessage extends StatelessWidget {
+  const _AssistantMessage({
+    required this.isUser,
+    required this.text,
+    super.key,
+  });
+
+  final bool isUser;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Align(
+        alignment: isUser ? Alignment.centerRight : Alignment.centerLeft,
+        child: Container(
+          constraints: BoxConstraints(
+            maxWidth: MediaQuery.sizeOf(context).width * 0.72,
+          ),
+          margin: const EdgeInsets.only(bottom: 8),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+          decoration: BoxDecoration(
+            color: isUser ? appAccentColor : appRaisedSurfaceColor,
+            borderRadius: BorderRadius.circular(18),
+            border: isUser
+                ? null
+                : Border.all(color: appAccentColor.withValues(alpha: 0.18)),
+          ),
+          child: Text(
+            text,
+            style: TextStyle(
+              color: isUser ? Colors.white : appTextColor,
+              fontSize: 13,
+              height: 1.4,
+            ),
+          ),
+        ),
+      );
+}
+
+class AssistantFab extends StatefulWidget {
+  const AssistantFab({required this.onPressed, super.key});
+
+  final VoidCallback onPressed;
+
+  @override
+  State<AssistantFab> createState() => _AssistantFabState();
+}
+
+class _AssistantFabState extends State<AssistantFab>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 900),
+  )..forward();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => ScaleTransition(
+        scale: Tween<double>(begin: 0.86, end: 1).animate(
+          CurvedAnimation(parent: _controller, curve: Curves.elasticOut),
+        ),
+        child: FloatingActionButton.small(
+          heroTag: 'assistant-help-fab',
+          tooltip: 'AI туслах',
+          backgroundColor: appAccentColor,
+          foregroundColor: Colors.white,
+          onPressed: widget.onPressed,
+          child: const Icon(Icons.smart_toy_rounded),
+        ),
+      );
+}
+
+void _showStudentSearch(BuildContext context) {
+  showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    backgroundColor: Colors.transparent,
+    builder: (_) => const _StudentSearchSheet(),
+  );
+}
+
+class _StudentSearchSheet extends StatefulWidget {
+  const _StudentSearchSheet();
+
+  @override
+  State<_StudentSearchSheet> createState() => _StudentSearchSheetState();
+}
+
+class _StudentSearchSheetState extends State<_StudentSearchSheet> {
+  String _query = '';
+
+  @override
+  Widget build(BuildContext context) {
+    final students = app.users.values.where((student) {
+      if (student == app.me) return false;
+      final query = _query.toLowerCase().trim();
+      return query.isEmpty ||
+          student.name.toLowerCase().contains(query) ||
+          student.code.toLowerCase().contains(query) ||
+          student.faculty.toLowerCase().contains(query);
+    }).toList()
+      ..sort((first, second) => first.name.compareTo(second.name));
+
+    return SafeArea(
+      child: Container(
+        height: MediaQuery.sizeOf(context).height * 0.72,
+        padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
+        decoration: BoxDecoration(
+          color: appRaisedSurfaceColor,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+        ),
+        child: Column(
+          children: [
+            Container(
+              width: 42,
+              height: 4,
+              margin: const EdgeInsets.only(bottom: 14),
+              decoration: BoxDecoration(
+                color: appAccentColor.withValues(alpha: 0.4),
+                borderRadius: BorderRadius.circular(4),
+              ),
+            ),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'Оюутан хайх',
+                    style: TextStyle(
+                      color: appTextColor,
+                      fontSize: 19,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+                IconButton(
+                  tooltip: 'Хаах',
+                  onPressed: () => Navigator.pop(context),
+                  icon: const Icon(Icons.close_rounded),
+                ),
+              ],
+            ),
+            TextField(
+              autofocus: true,
+              onChanged: (value) => setState(() => _query = value),
+              decoration: InputDecoration(
+                hintText: 'Нэр, оюутны код, мэргэжлээр хайх',
+                prefixIcon: const Icon(Icons.search_rounded),
+                filled: true,
+                fillColor: appSurfaceColor,
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(16),
+                  borderSide: BorderSide.none,
+                ),
+              ),
+            ),
+            const SizedBox(height: 10),
+            Expanded(
+              child: students.isEmpty
+                  ? Center(
+                      child: Text(
+                        'Оюутан олдсонгүй',
+                        style: TextStyle(color: appMutedTextColor),
+                      ),
+                    )
+                  : ListView.builder(
+                      itemCount: students.length,
+                      itemBuilder: (context, index) {
+                        final student = students[index];
+                        return Material(
+                          color: Colors.transparent,
+                          child: ListTile(
+                            leading: avatar(student),
+                            title: Text(
+                              student.name,
+                              style: TextStyle(
+                                color: appTextColor,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            subtitle: Text(
+                              '${student.faculty} · ${student.code}',
+                              style: TextStyle(color: appMutedTextColor),
+                            ),
+                            trailing: const Icon(Icons.chat_bubble_outline),
+                            onTap: () {
+                              Navigator.pop(context);
+                              Navigator.of(context).push(
+                                MaterialPageRoute(
+                                  builder: (_) => ChatPage(student.name),
+                                ),
+                              );
+                            },
+                          ),
+                        );
+                      },
+                    ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+Future<T?> _showWithBlur<T>(
+  BuildContext context,
+  Future<T?> Function() openModal,
+) async {
+  final navigator = Navigator.of(context, rootNavigator: true);
+  final blurRoute = PageRouteBuilder<void>(
+    opaque: false,
+    barrierColor: Colors.transparent,
+    transitionDuration: const Duration(milliseconds: 220),
+    pageBuilder: (context, animation, secondaryAnimation) =>
+        const _BlurredBackdrop(),
+    transitionsBuilder: (context, animation, secondaryAnimation, child) =>
+        FadeTransition(opacity: animation, child: child),
+  );
+  unawaited(navigator.push<void>(blurRoute));
+  try {
+    return await openModal();
+  } finally {
+    if (blurRoute.isActive) {
+      navigator.removeRoute(blurRoute);
+    }
+  }
+}
+
+class _BlurredBackdrop extends StatelessWidget {
+  const _BlurredBackdrop();
+
+  @override
+  Widget build(BuildContext context) => BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 9, sigmaY: 9),
+        child: SizedBox.expand(
+          child: ColoredBox(color: kInk.withValues(alpha: 0.18)),
+        ),
+      );
+}
+
+void _showClubDetails(
+  BuildContext context,
+  (String, String, String, String) club,
+) {
+  unawaited(
+    _showWithBlur<void>(
+      context,
+      () => showModalBottomSheet<void>(
+        context: context,
+        useRootNavigator: true,
+        isScrollControlled: true,
+        backgroundColor: Colors.transparent,
+        barrierColor: Colors.transparent,
+        builder: (sheetContext) => StatefulBuilder(
+          builder: (sheetContext, setSheetState) {
+            final isJoined = app.joinedClubs.contains(club.$1);
+            return SafeArea(
+              top: false,
+              child: Container(
+                padding: const EdgeInsets.fromLTRB(22, 14, 22, 24),
+                decoration: BoxDecoration(
+                  color: appSurfaceColor,
+                  borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Center(
+                      child: Container(
+                        width: 42,
+                        height: 4,
+                        decoration: BoxDecoration(
+                          color: Colors.black26,
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 18),
+                    Row(
+                      children: [
+                        CircleAvatar(
+                          radius: 25,
+                          backgroundColor: appSoftColor,
+                          child: Text(
+                            club.$2,
+                            style: const TextStyle(fontSize: 24),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                club.$3,
+                                style: TextStyle(
+                                  color: appTextColor,
+                                  fontSize: 20,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                              Text(
+                                'Клубын дэлгэрэнгүй',
+                                style: TextStyle(color: appMutedTextColor),
+                              ),
+                            ],
+                          ),
+                        ),
+                        IconButton(
+                          onPressed: () => Navigator.pop(sheetContext),
+                          icon: const Icon(Icons.close),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+                    Text(
+                      club.$4,
+                      style: const TextStyle(fontSize: 15, height: 1.4),
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      'Жишээ мэдээлэл · Нэгдсэн төлөв одоогоор энэ төхөөрөмжид түр хадгалагдана.',
+                      style: TextStyle(color: appMutedTextColor, fontSize: 12),
+                    ),
+                    const SizedBox(height: 18),
+                    SizedBox(
+                      width: double.infinity,
+                      child: FilledButton.icon(
+                        style: FilledButton.styleFrom(
+                          backgroundColor: isJoined ? kDeep : kPri,
+                          minimumSize: const Size.fromHeight(48),
+                        ),
+                        onPressed: () {
+                          if (isJoined) {
+                            app.joinedClubs.remove(club.$1);
+                          } else {
+                            app.joinedClubs.add(club.$1);
+                          }
+                          app.change();
+                          setSheetState(() {});
+                        },
+                        icon: Icon(isJoined ? Icons.check : Icons.group_add),
+                        label: Text(isJoined ? 'Нэгдсэн' : 'Клубт нэгдэх'),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        ),
+      ),
+    ),
+  );
+}
+
+class _AnimatedHomeAvatar extends StatelessWidget {
+  const _AnimatedHomeAvatar({required this.initial});
+
+  final String initial;
+
+  @override
+  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
+        tween: Tween(begin: 0.72, end: 1),
+        duration: const Duration(milliseconds: 850),
+        curve: Curves.easeOutBack,
+        builder: (context, scale, child) => Transform(
+          alignment: Alignment.center,
+          transform: Matrix4.identity()
+            ..setEntry(3, 2, 0.0015)
+            ..rotateY((1 - scale) * 0.7)
+            ..scaleByDouble(scale, scale, scale, 1),
+          child: child,
+        ),
+        child: Container(
+          width: 48,
+          height: 48,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            gradient: const LinearGradient(
+              colors: [
+                Color(0xFFE0A0B2),
+                Color(0xFFA34C68),
+                Color(0xFF8D1538),
+              ],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+            border: Border.all(color: Colors.white.withValues(alpha: 0.75)),
+            boxShadow: [
+              BoxShadow(
+                color: const Color(0xFF8D1538).withValues(alpha: 0.35),
+                blurRadius: 16,
+                offset: const Offset(0, 7),
+              ),
+              BoxShadow(
+                color: Colors.white.withValues(alpha: 0.35),
+                blurRadius: 5,
+                offset: const Offset(-2, -2),
+              ),
+            ],
+          ),
+          alignment: Alignment.center,
+          child: Text(
+            initial,
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 18,
+              fontWeight: FontWeight.w900,
+            ),
+          ),
+        ),
+      );
+}
+
+class _ClubCarousel extends StatefulWidget {
+  const _ClubCarousel({required this.clubs});
+
+  final List<(String, String, String, String)> clubs;
+
+  @override
+  State<_ClubCarousel> createState() => _ClubCarouselState();
+}
+
+class _ClubCarouselState extends State<_ClubCarousel> {
+  late final PageController _controller;
+  int _currentPage = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = PageController(viewportFraction: 0.92);
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Column(
+        children: [
+          SizedBox(
+            height: 194,
+            child: PageView.builder(
+              controller: _controller,
+              clipBehavior: Clip.none,
+              itemCount: widget.clubs.length,
+              onPageChanged: (index) => setState(() => _currentPage = index),
+              itemBuilder: (context, index) {
+                final club = widget.clubs[index];
+                final isJoined = app.joinedClubs.contains(club.$1);
+                final accent = app.isDarkMode ? const Color(0xFFE0A0B2) : kPri;
+                final surface = appSoftColor;
+                return AnimatedBuilder(
+                  animation: _controller,
+                  builder: (context, _) {
+                    final page = _controller.hasClients
+                        ? _controller.page ?? _currentPage.toDouble()
+                        : _currentPage.toDouble();
+                    final distance = (page - index).clamp(-1.0, 1.0).toDouble();
+                    final depth = 1 - distance.abs() * 0.055;
+                    return Transform(
+                      alignment: Alignment.center,
+                      transform: Matrix4.identity()
+                        ..setEntry(3, 2, 0.0014)
+                        ..rotateY(distance * -0.09)
+                        ..scaleByDouble(depth, depth, depth, 1),
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(6, 4, 6, 12),
+                        child: Material(
+                          color: Colors.transparent,
+                          borderRadius: BorderRadius.circular(24),
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(24),
+                            onTap: () => _showClubDetails(context, club),
+                            child: Ink(
+                              decoration: BoxDecoration(
+                                color: appSurfaceColor,
+                                border: Border.all(
+                                  color: accent.withValues(alpha: 0.18),
+                                ),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: accent.withValues(alpha: 0.12),
+                                    blurRadius: 18,
+                                    offset: const Offset(0, 8),
+                                  ),
+                                ],
+                                borderRadius: BorderRadius.circular(24),
+                              ),
+                              child: DecoratedBox(
+                                decoration: BoxDecoration(
+                                  gradient: LinearGradient(
+                                    colors: [
+                                      appSurfaceColor,
+                                      surface,
+                                    ],
+                                    begin: Alignment.topLeft,
+                                    end: Alignment.bottomRight,
+                                  ),
+                                  borderRadius: BorderRadius.circular(24),
+                                ),
+                                child: Padding(
+                                  padding: const EdgeInsets.all(16),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Row(
+                                        children: [
+                                          Container(
+                                            width: 46,
+                                            height: 46,
+                                            decoration: BoxDecoration(
+                                              color: Colors.white
+                                                  .withValues(alpha: 0.9),
+                                              borderRadius:
+                                                  BorderRadius.circular(16),
+                                              boxShadow: [
+                                                BoxShadow(
+                                                  color: accent.withValues(
+                                                      alpha: 0.22),
+                                                  blurRadius: 10,
+                                                  offset: const Offset(0, 4),
+                                                ),
+                                              ],
+                                            ),
+                                            alignment: Alignment.center,
+                                            child: Text(
+                                              club.$2,
+                                              style:
+                                                  const TextStyle(fontSize: 24),
+                                            ),
+                                          ),
+                                          const Spacer(),
+                                          Container(
+                                            padding: const EdgeInsets.symmetric(
+                                                horizontal: 10, vertical: 6),
+                                            decoration: BoxDecoration(
+                                              color: Colors.white
+                                                  .withValues(alpha: 0.75),
+                                              borderRadius:
+                                                  BorderRadius.circular(20),
+                                            ),
+                                            child: Row(
+                                              children: [
+                                                Icon(Icons.touch_app_rounded,
+                                                    size: 14, color: accent),
+                                                SizedBox(width: 4),
+                                                Text(
+                                                  'Дэлгэрэнгүй',
+                                                  style: TextStyle(
+                                                    color: accent,
+                                                    fontSize: 11,
+                                                    fontWeight: FontWeight.w700,
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                      const SizedBox(height: 10),
+                                      Text(
+                                        club.$3,
+                                        style: TextStyle(
+                                          color: appTextColor,
+                                          fontSize: 17,
+                                          fontWeight: FontWeight.w900,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 3),
+                                      Text(
+                                        club.$4,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          color: appMutedTextColor,
+                                          fontSize: 12,
+                                        ),
+                                      ),
+                                      const Spacer(),
+                                      SizedBox(
+                                        height: 38,
+                                        width: double.infinity,
+                                        child: FilledButton.icon(
+                                          style: FilledButton.styleFrom(
+                                            backgroundColor:
+                                                isJoined ? kDeep : accent,
+                                            foregroundColor: Colors.white,
+                                            padding: const EdgeInsets.symmetric(
+                                                horizontal: 14),
+                                            shape: RoundedRectangleBorder(
+                                              borderRadius:
+                                                  BorderRadius.circular(14),
+                                            ),
+                                          ),
+                                          onPressed: () {
+                                            if (isJoined) {
+                                              app.joinedClubs.remove(club.$1);
+                                            } else {
+                                              app.joinedClubs.add(club.$1);
+                                            }
+                                            app.change();
+                                            ScaffoldMessenger.of(context)
+                                                .showSnackBar(
+                                              SnackBar(
+                                                content: Text(
+                                                  isJoined
+                                                      ? '${club.$3}-ээс гарлаа'
+                                                      : '${club.$3}-т нэгдлээ',
+                                                ),
+                                                duration:
+                                                    const Duration(seconds: 2),
+                                              ),
+                                            );
+                                          },
+                                          icon: Icon(
+                                            isJoined
+                                                ? Icons.check_rounded
+                                                : Icons.group_add_rounded,
+                                            size: 17,
+                                          ),
+                                          label: Text(
+                                            isJoined
+                                                ? 'Нэгдсэн'
+                                                : 'Клубт нэгдэх',
+                                            style: const TextStyle(
+                                                fontWeight: FontWeight.w800),
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    );
+                  },
+                );
+              },
+            ),
+          ),
+          const SizedBox(height: 2),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              for (var index = 0; index < widget.clubs.length; index++)
+                AnimatedContainer(
+                  duration: const Duration(milliseconds: 240),
+                  width: index == _currentPage ? 18 : 6,
+                  height: 6,
+                  margin: const EdgeInsets.symmetric(horizontal: 3),
+                  decoration: BoxDecoration(
+                    color: index == _currentPage
+                        ? kPri
+                        : kPri.withValues(alpha: 0.24),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                ),
+              const SizedBox(width: 8),
+              Text(
+                '${_currentPage + 1} / ${widget.clubs.length}',
+                style: const TextStyle(
+                  color: Colors.black45,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
+          ),
+        ],
+      );
+}
+
+void _flyFavoriteToProfile(
+  BuildContext context,
+  BuildContext sourceContext,
+  GlobalKey destinationKey,
+) {
+  final overlay = Overlay.of(context);
+  final sourceRenderObject = sourceContext.findRenderObject();
+  final destinationRenderObject =
+      destinationKey.currentContext?.findRenderObject();
+  final overlayRenderObject = overlay.context.findRenderObject();
+  if (sourceRenderObject is! RenderBox ||
+      destinationRenderObject is! RenderBox ||
+      overlayRenderObject is! RenderBox) {
+    return;
+  }
+
+  final start = overlayRenderObject.globalToLocal(
+    sourceRenderObject.localToGlobal(
+      sourceRenderObject.size.center(Offset.zero),
+    ),
+  );
+  final end = overlayRenderObject.globalToLocal(
+    destinationRenderObject.localToGlobal(
+      destinationRenderObject.size.center(Offset.zero),
+    ),
+  );
+  late final OverlayEntry entry;
+  entry = OverlayEntry(
+    builder: (_) => _FlyingMail(
+      start: start,
+      end: end,
+      onFinished: () {
+        if (entry.mounted) entry.remove();
+      },
+    ),
+  );
+  overlay.insert(entry);
+}
+
+class _FlyingMail extends StatefulWidget {
+  const _FlyingMail({
+    required this.start,
+    required this.end,
+    required this.onFinished,
+  });
+
+  final Offset start;
+  final Offset end;
+  final VoidCallback onFinished;
+
+  @override
+  State<_FlyingMail> createState() => _FlyingMailState();
+}
+
+class _FlyingMailState extends State<_FlyingMail>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 900),
+    )
+      ..addStatusListener((status) {
+        if (status == AnimationStatus.completed) widget.onFinished();
+      })
+      ..forward();
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+        animation: _controller,
+        builder: (context, _) {
+          final progress = Curves.easeInOutCubic.transform(_controller.value);
+          final arc = math.sin(math.pi * progress);
+          final position = Offset.lerp(widget.start, widget.end, progress)! +
+              Offset(0, -56 * arc);
+          final opacity =
+              (1 - ((progress - 0.78) / 0.22).clamp(0, 1)).toDouble();
+          return Positioned.fill(
+            child: IgnorePointer(
+              child: Stack(
+                children: [
+                  Positioned(
+                    left: position.dx - 18,
+                    top: position.dy - 18,
+                    child: Opacity(
+                      opacity: opacity,
+                      child: Transform.rotate(
+                        angle: 0.35 * progress,
+                        child: Transform.scale(
+                          scale: 1 - progress * 0.35,
+                          child: Container(
+                            width: 36,
+                            height: 36,
+                            decoration: BoxDecoration(
+                              gradient: const LinearGradient(
+                                colors: [
+                                  Color(0xFFE0A0B2),
+                                  Color(0xFFA34C68),
+                                ],
+                                begin: Alignment.topLeft,
+                                end: Alignment.bottomRight,
+                              ),
+                              shape: BoxShape.circle,
+                              boxShadow: [
+                                BoxShadow(
+                                  color: const Color(0xFFA34C68)
+                                      .withValues(alpha: 0.4),
+                                  blurRadius: 14,
+                                  offset: const Offset(0, 5),
+                                ),
+                              ],
+                            ),
+                            child: const Icon(
+                              Icons.mark_email_unread_rounded,
+                              color: Colors.white,
+                              size: 19,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      );
+}
+
+class _FavoriteHeartButton extends StatefulWidget {
+  const _FavoriteHeartButton({
+    super.key,
+    required this.isSaved,
+    required this.onToggle,
+    required this.onSaved,
+    required this.onAnimationComplete,
+  });
+
+  final bool isSaved;
+  final ValueChanged<bool> onToggle;
+  final ValueChanged<BuildContext> onSaved;
+  final VoidCallback onAnimationComplete;
+
+  @override
+  State<_FavoriteHeartButton> createState() => _FavoriteHeartButtonState();
+}
+
+class _FavoriteHeartButtonState extends State<_FavoriteHeartButton> {
+  bool? _localIsSaved;
+  bool _isPulsing = false;
+  int _burstSequence = 0;
+  Timer? _pulseTimer;
+
+  @override
+  void initState() {
+    super.initState();
+  }
+
+  @override
+  void dispose() {
+    _pulseTimer?.cancel();
+    super.dispose();
+  }
+
+  void _toggle() {
+    final saving = !(_localIsSaved ?? widget.isSaved);
+    _pulseTimer?.cancel();
+    setState(() {
+      _localIsSaved = saving;
+      _isPulsing = true;
+      _burstSequence++;
+    });
+    widget.onToggle(saving);
+    if (saving) widget.onSaved(context);
+    _pulseTimer = Timer(const Duration(milliseconds: 180), () {
+      if (mounted) setState(() => _isPulsing = false);
+    });
+    Future<void>.delayed(
+      const Duration(milliseconds: 520),
+      widget.onAnimationComplete,
+    );
+  }
+
+  @override
+  void didUpdateWidget(covariant _FavoriteHeartButton oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (_localIsSaved == widget.isSaved) _localIsSaved = null;
+  }
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+        width: 48,
+        height: 48,
+        child: Stack(
+          clipBehavior: Clip.none,
+          alignment: Alignment.center,
+          children: [
+            IgnorePointer(
+              child: TweenAnimationBuilder<double>(
+                key: ValueKey(_burstSequence),
+                tween: Tween(
+                  begin: _burstSequence == 0 ? 1.0 : 0.0,
+                  end: 1.0,
+                ),
+                duration: const Duration(milliseconds: 520),
+                builder: (context, progress, _) => CustomPaint(
+                  key: const ValueKey('job-favorite-burst'),
+                  size: const Size(62, 62),
+                  painter: _HeartBurstPainter(progress),
+                ),
+              ),
+            ),
+            AnimatedScale(
+              key: const ValueKey('job-favorite-scale'),
+              scale: _isPulsing ? 1.55 : 1,
+              duration: Duration(milliseconds: _isPulsing ? 160 : 300),
+              curve: Curves.easeOutBack,
+              child: IconButton(
+                tooltip: (_localIsSaved ?? widget.isSaved)
+                    ? 'Хадгалснаас хасах'
+                    : 'Хадгалсан заруудад нэмэх',
+                onPressed: _toggle,
+                style: IconButton.styleFrom(
+                  foregroundColor: (_localIsSaved ?? widget.isSaved)
+                      ? appAccentColor
+                      : kDeep,
+                  backgroundColor: appSurfaceColor.withValues(alpha: 0.96),
+                  minimumSize: const Size(44, 44),
+                  maximumSize: const Size(44, 44),
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  visualDensity: VisualDensity.compact,
+                  padding: EdgeInsets.zero,
+                ),
+                icon: Icon(
+                  (_localIsSaved ?? widget.isSaved)
+                      ? Icons.favorite_rounded
+                      : Icons.favorite_border_rounded,
+                  size: 20,
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+}
+
+class _HeartBurstPainter extends CustomPainter {
+  const _HeartBurstPainter(this.progress);
+
+  final double progress;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (progress <= 0 || progress >= 1) return;
+    final center = size.center(Offset.zero);
+    final distance = 4 + progress * 22;
+    final radius = 3.2 * (1 - progress);
+    final paint = Paint()..color = kPri.withValues(alpha: 1 - progress);
+    for (var index = 0; index < 8; index++) {
+      final angle = index * math.pi / 4;
+      final point = center +
+          Offset(math.cos(angle) * distance, math.sin(angle) * distance);
+      canvas.drawCircle(point, radius, paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_HeartBurstPainter oldDelegate) =>
+      oldDelegate.progress != progress;
+}
+
+class _HomeGleam extends StatelessWidget {
+  const _HomeGleam({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
+        tween: Tween(begin: 0, end: 1),
+        duration: const Duration(milliseconds: 2400),
+        curve: Curves.easeInOutCubic,
+        builder: (context, progress, _) => Stack(
+          fit: StackFit.expand,
+          children: [
+            Positioned.fill(
+              child: IgnorePointer(
+                child: CustomPaint(
+                  key: const ValueKey('home-3d-depth-background'),
+                  painter: _DepthBackgroundPainter(
+                    progress: progress,
+                    isDark: app.isDarkMode,
+                  ),
+                ),
+              ),
+            ),
+            Positioned.fill(
+              child: IgnorePointer(
+                child: CustomPaint(painter: _GleamPainter(progress)),
+              ),
+            ),
+            child,
+          ],
+        ),
+      );
+}
+
+class _HomeHeroDecoration extends StatefulWidget {
+  const _HomeHeroDecoration({
+    required this.child,
+    required this.isDark,
+  });
+
+  final Widget child;
+  final bool isDark;
+
+  @override
+  State<_HomeHeroDecoration> createState() => _HomeHeroDecorationState();
+}
+
+class _HomeHeroDecorationState extends State<_HomeHeroDecoration>
+    with SingleTickerProviderStateMixin {
+  static const _handleSize = Size(84, 56);
+  final _studyObjectPosition = ValueNotifier<Offset>(const Offset(0.96, 0.88));
+  late final AnimationController _floatController;
+  int? _activePointer;
+  Offset _grabOffset = Offset.zero;
+
+  @override
+  void initState() {
+    super.initState();
+    _floatController = AnimationController(
+      vsync: this,
+      duration: const Duration(seconds: 5),
+    )..repeat(reverse: true);
+  }
+
+  @override
+  void dispose() {
+    _floatController.dispose();
+    _studyObjectPosition.dispose();
+    super.dispose();
+  }
+
+  void _startDragging(PointerDownEvent event) {
+    final box = context.findRenderObject()! as RenderBox;
+    final maxLeft = math.max(0.0, box.size.width - _handleSize.width);
+    final maxTop = math.max(0.0, box.size.height - _handleSize.height);
+    final topLeft = Offset(
+      _studyObjectPosition.value.dx * maxLeft,
+      _studyObjectPosition.value.dy * maxTop,
+    );
+    final localPosition = box.globalToLocal(event.position);
+    if (localPosition.dx < topLeft.dx ||
+        localPosition.dx > topLeft.dx + _handleSize.width ||
+        localPosition.dy < topLeft.dy ||
+        localPosition.dy > topLeft.dy + _handleSize.height) {
+      return;
+    }
+    _activePointer = event.pointer;
+    _grabOffset = localPosition - topLeft;
+  }
+
+  void _dragObject(PointerMoveEvent event) {
+    if (_activePointer != event.pointer) return;
+    final box = context.findRenderObject()! as RenderBox;
+    final maxLeft = math.max(0.0, box.size.width - _handleSize.width);
+    final maxTop = math.max(0.0, box.size.height - _handleSize.height);
+    final localPosition = box.globalToLocal(event.position);
+    final left = (localPosition.dx - _grabOffset.dx).clamp(0.0, maxLeft);
+    final top = (localPosition.dy - _grabOffset.dy).clamp(0.0, maxTop);
+    _studyObjectPosition.value = Offset(
+      maxLeft == 0 ? 0 : left / maxLeft,
+      maxTop == 0 ? 0 : top / maxTop,
+    );
+  }
+
+  void _stopDragging(PointerEvent event) {
+    if (_activePointer == event.pointer) _activePointer = null;
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+        animation: _floatController,
+        builder: (context, _) => ValueListenableBuilder<Offset>(
+          valueListenable: _studyObjectPosition,
+          builder: (context, position, _) => Listener(
+            key: const ValueKey('home-study-object-drag-listener'),
+            behavior: HitTestBehavior.translucent,
+            onPointerDown: _startDragging,
+            onPointerMove: _dragObject,
+            onPointerUp: _stopDragging,
+            onPointerCancel: _stopDragging,
+            child: KeyedSubtree(
+              key: const ValueKey('home-study-object-layer'),
+              child: CustomPaint(
+                key: ValueKey(
+                  'home-study-position-${position.dx.toStringAsFixed(3)}-'
+                  '${position.dy.toStringAsFixed(3)}',
+                ),
+                painter: _HeroStudyObjectPainter(
+                  isDark: widget.isDark,
+                  progress: _floatController.value,
+                  position: position,
+                ),
+                child: widget.child,
+              ),
+            ),
+          ),
+        ),
+      );
+}
+
+class _DepthBackgroundPainter extends CustomPainter {
+  const _DepthBackgroundPainter({
+    required this.progress,
+    required this.isDark,
+  });
+
+  final double progress;
+  final bool isDark;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final bounds = Offset.zero & size;
+    final background = LinearGradient(
+      begin: Alignment.topLeft,
+      end: Alignment.bottomRight,
+      colors: isDark
+          ? const [Color(0xFF1B1116), Color(0xFF24171E), Color(0xFF1B1116)]
+          : const [Color(0xFFFFF8FA), Color(0xFFF9EDF1), Color(0xFFFFF8FA)],
+    );
+    canvas.drawRect(bounds, Paint()..shader = background.createShader(bounds));
+
+    void sphere(Offset origin, double radius, double phase) {
+      final drift = (1 - progress) * 18;
+      final center = origin + Offset(-drift * phase, drift * (1 - phase));
+      canvas.drawCircle(
+        center.translate(0, radius * 0.18),
+        radius * 0.92,
+        Paint()
+          ..color = (isDark ? const Color(0xFF090609) : const Color(0xFF8D1538))
+              .withValues(alpha: isDark ? 0.12 : 0.055)
+          ..maskFilter = MaskFilter.blur(BlurStyle.normal, radius * 0.22),
+      );
+      final colors = isDark
+          ? const [
+              Color(0x24E6A3B5),
+              Color(0x1D8D435D),
+              Color(0x001B1116),
+            ]
+          : const [
+              Color(0x45FFFFFF),
+              Color(0x1AA34C68),
+              Color(0x008D1538),
+            ];
+      final shader = RadialGradient(
+        center: const Alignment(-0.38, -0.46),
+        radius: 0.92,
+        colors: colors,
+        stops: const [0, 0.48, 1],
+      ).createShader(Rect.fromCircle(center: center, radius: radius));
+      canvas.drawCircle(center, radius, Paint()..shader = shader);
+      canvas.drawCircle(
+        center,
+        radius,
+        Paint()
+          ..color = (isDark ? const Color(0xFF9A6578) : const Color(0xFFA34C68))
+              .withValues(alpha: isDark ? 0.10 : 0.09)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1,
+      );
+    }
+
+    sphere(
+        Offset(size.width * 0.98, size.height * 0.23), size.width * 0.22, 0.35);
+    sphere(
+        Offset(size.width * 0.02, size.height * 0.56), size.width * 0.16, 0.8);
+    sphere(
+        Offset(size.width * 0.95, size.height * 0.91), size.width * 0.27, 0.6);
+  }
+
+  @override
+  bool shouldRepaint(_DepthBackgroundPainter oldDelegate) =>
+      oldDelegate.progress != progress || oldDelegate.isDark != isDark;
+}
+
+class _HeroStudyObjectPainter extends CustomPainter {
+  const _HeroStudyObjectPainter({
+    required this.isDark,
+    required this.progress,
+    required this.position,
+  });
+
+  final bool isDark;
+  final double progress;
+  final Offset position;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const handleSize = Size(84, 56);
+    final center = Offset(
+      position.dx * math.max(0, size.width - handleSize.width) +
+          handleSize.width / 2,
+      position.dy * math.max(0, size.height - handleSize.height) +
+          handleSize.height / 2,
+    );
+    final float = Offset(
+      math.sin(progress * math.pi * 2) * 3,
+      math.cos(progress * math.pi * 2) * 4,
+    );
+
+    canvas.save();
+    canvas.translate(center.dx + float.dx, center.dy + float.dy);
+    canvas.rotate(math.sin(progress * math.pi * 2) * 0.035);
+
+    final shadowColor = Colors.black.withValues(alpha: isDark ? 0.22 : 0.15);
+    canvas.drawOval(
+      const Rect.fromLTRB(-36, 12, 38, 27),
+      Paint()
+        ..color = shadowColor
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 8),
+    );
+
+    final leftPage = Path()
+      ..moveTo(0, -13)
+      ..quadraticBezierTo(-20, -20, -36, -12)
+      ..lineTo(-34, 13)
+      ..quadraticBezierTo(-16, 8, 0, 20)
+      ..close();
+    final rightPage = Path()
+      ..moveTo(0, -13)
+      ..quadraticBezierTo(20, -20, 36, -12)
+      ..lineTo(34, 13)
+      ..quadraticBezierTo(16, 8, 0, 20)
+      ..close();
+    final pageFill = Paint()
+      ..shader = LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: isDark
+            ? const [Color(0x66F2D8E0), Color(0x337F4055)]
+            : const [Color(0x66FFFFFF), Color(0x44E7A8BA)],
+      ).createShader(const Rect.fromLTRB(-38, -22, 38, 22));
+    canvas.drawPath(leftPage, pageFill);
+    canvas.drawPath(rightPage, pageFill);
+    canvas.drawPath(
+      leftPage,
+      Paint()
+        ..color = Colors.white.withValues(alpha: isDark ? 0.30 : 0.42)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.2,
+    );
+    canvas.drawPath(
+      rightPage,
+      Paint()
+        ..color = Colors.white.withValues(alpha: isDark ? 0.30 : 0.42)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.2,
+    );
+
+    final ink = Paint()
+      ..color = Colors.white.withValues(alpha: isDark ? 0.19 : 0.26)
+      ..strokeWidth = 1
+      ..strokeCap = StrokeCap.round;
+    for (var index = 0; index < 3; index++) {
+      final y = -7.0 + index * 6;
+      canvas.drawLine(Offset(-27, y), Offset(-8, y + 3), ink);
+      canvas.drawLine(Offset(8, y + 3), Offset(27, y), ink);
+    }
+    canvas.drawLine(
+      const Offset(0, -13),
+      const Offset(0, 20),
+      Paint()
+        ..color = Colors.white.withValues(alpha: 0.42)
+        ..strokeWidth = 1.5,
+    );
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(_HeroStudyObjectPainter oldDelegate) =>
+      oldDelegate.isDark != isDark ||
+      oldDelegate.progress != progress ||
+      oldDelegate.position != position;
+}
+
+class _GleamPainter extends CustomPainter {
+  const _GleamPainter(this.progress);
+
+  final double progress;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final bounds = Offset.zero & size;
+    final shader = LinearGradient(
+      begin: Alignment(-2 + progress * 4, -1),
+      end: Alignment(-1 + progress * 4, 1),
+      colors: [
+        Colors.transparent,
+        Colors.white.withValues(alpha: 0.025),
+        Colors.white.withValues(alpha: 0.10),
+        Colors.white.withValues(alpha: 0.025),
+        Colors.transparent,
+      ],
+      stops: const [0, 0.35, 0.5, 0.65, 1],
+    ).createShader(bounds);
+    canvas.drawRect(
+      bounds,
+      Paint()
+        ..shader = shader
+        ..blendMode = BlendMode.screen,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_GleamPainter oldDelegate) =>
+      oldDelegate.progress != progress;
+}
 
 // ===== НҮҮР =====
 class HomeTab extends StatelessWidget {
-  final VoidCallback onOpenNotifications;
+  const HomeTab({
+    super.key,
+    required this.onOpenTab,
+    required this.profileDestinationKey,
+    required this.onOpenNotifications,
+  });
 
-  const HomeTab({super.key, required this.onOpenNotifications});
+  final ValueChanged<int> onOpenTab;
+  final GlobalKey profileDestinationKey;
+  final VoidCallback onOpenNotifications;
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
@@ -127,6 +1924,23 @@ class HomeTab extends StatelessWidget {
                                 padding: EdgeInsets.zero,
                               ),
                               icon: const Icon(Icons.person_search_rounded),
+                            ),
+                            const SizedBox(width: 8),
+                            IconButton(
+                              tooltip: 'Мэдэгдэл',
+                              onPressed: onOpenNotifications,
+                              style: IconButton.styleFrom(
+                                foregroundColor: Colors.white,
+                                backgroundColor:
+                                    Colors.white.withValues(alpha: 0.14),
+                                minimumSize: const Size(46, 46),
+                                padding: EdgeInsets.zero,
+                              ),
+                              icon: Badge(
+                                isLabelVisible: app.unreadNotificationCount > 0,
+                                label: Text('${app.unreadNotificationCount}'),
+                                child: const Icon(Icons.notifications_none),
+                              ),
                             ),
                             const SizedBox(width: 8),
                             Semantics(
@@ -348,48 +2162,307 @@ class HomeTab extends StatelessWidget {
                         ],
                       ),
                     ),
-                    IconButton(
-                      tooltip: 'Оюутан хайх',
-                      style: IconButton.styleFrom(
-                        backgroundColor: Colors.white24,
-                        foregroundColor: Colors.white,
-                      ),
-                      onPressed: () => Navigator.push(
-                        c,
-                        MaterialPageRoute(
-                          builder: (_) => const StudentSearchPage(),
-                        ),
-                      ),
-                      icon: const Icon(Icons.search),
-                    ),
-                    IconButton(
-                      tooltip: 'Мэдэгдэл',
-                      style: IconButton.styleFrom(
-                        backgroundColor: Colors.white24,
-                        foregroundColor: Colors.white,
-                      ),
-                      onPressed: onOpenNotifications,
-                      icon: Badge(
-                        isLabelVisible: app.unreadNotificationCount > 0,
-                        label: Text('${app.unreadNotificationCount}'),
-                        child: const Icon(Icons.notifications_none),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Container(
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: Colors.white24,
-                        borderRadius: BorderRadius.circular(18),
-                      ),
-                      child: const Column(
-                        children: [
-                          Text(
-                            '12°',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 24,
-                              fontWeight: FontWeight.w800,
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 18),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Transform.translate(
+                        offset: const Offset(0, -24),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Expanded(child: title('Ажил, дадлагын зар 💼')),
+                                Text(
+                                  'ЖИШЭЭ',
+                                  style: TextStyle(
+                                    color: appAccentColor,
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w800,
+                                    letterSpacing: 0.8,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 8),
+                            SizedBox(
+                              height: 38,
+                              child: ListView.separated(
+                                scrollDirection: Axis.horizontal,
+                                itemCount: _homeJobFilters.length,
+                                separatorBuilder: (_, __) =>
+                                    const SizedBox(width: 8),
+                                itemBuilder: (context, index) {
+                                  final filter = _homeJobFilters[index];
+                                  final selected = app.homeJobFilter == filter;
+                                  return ChoiceChip(
+                                    key: ValueKey('home-job-filter-$filter'),
+                                    label: Text(filter),
+                                    selected: selected,
+                                    showCheckmark: false,
+                                    visualDensity: VisualDensity.compact,
+                                    backgroundColor: appSurfaceColor,
+                                    selectedColor: app.isDarkMode
+                                        ? const Color(0xFF8D435D)
+                                        : kPri,
+                                    side: BorderSide(
+                                      color: selected ? kPri : appSoftColor,
+                                    ),
+                                    labelStyle: TextStyle(
+                                      color: selected
+                                          ? Colors.white
+                                          : appTextColor,
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                    onSelected: (_) {
+                                      app.homeJobFilter = filter;
+                                      app.change();
+                                    },
+                                  );
+                                },
+                              ),
+                            ),
+                            const SizedBox(height: 10),
+                            GridView.builder(
+                              shrinkWrap: true,
+                              physics: const NeverScrollableScrollPhysics(),
+                              gridDelegate:
+                                  const SliverGridDelegateWithFixedCrossAxisCount(
+                                crossAxisCount: 2,
+                                crossAxisSpacing: 16,
+                                mainAxisSpacing: 16,
+                                mainAxisExtent: 248,
+                              ),
+                              itemCount: visibleJobs.length,
+                              itemBuilder: (context, i) {
+                                final job = visibleJobs[i];
+                                final jobIndex = jobs.indexOf(job);
+                                final isSaved = app.saved.contains(jobIndex);
+                                final categoryColor = app.isDarkMode
+                                    ? const Color(0xFFE0A0B2)
+                                    : kPri;
+                                return Material(
+                                  color: Colors.transparent,
+                                  borderRadius: BorderRadius.circular(22),
+                                  child: InkWell(
+                                    key: ValueKey('home-job-card-$jobIndex'),
+                                    borderRadius: BorderRadius.circular(22),
+                                    onTap: () => _showJobDetails(c, job),
+                                    child: Ink(
+                                      decoration: cardBox(),
+                                      child: Stack(
+                                        children: [
+                                          Column(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
+                                            children: [
+                                              Container(
+                                                height: 110,
+                                                width: double.infinity,
+                                                decoration: BoxDecoration(
+                                                  color: appSoftColor,
+                                                  borderRadius:
+                                                      BorderRadius.vertical(
+                                                    top: Radius.circular(16),
+                                                  ),
+                                                ),
+                                                child: Center(
+                                                  child: job.emoji
+                                                          .startsWith('http')
+                                                      ? ClipRRect(
+                                                          borderRadius:
+                                                              const BorderRadius
+                                                                  .vertical(
+                                                            top:
+                                                                Radius.circular(
+                                                                    16),
+                                                          ),
+                                                          child: Image.network(
+                                                            job.emoji,
+                                                            height: 110,
+                                                            width:
+                                                                double.infinity,
+                                                            fit: BoxFit.cover,
+                                                            errorBuilder:
+                                                                (_, __, ___) =>
+                                                                    Text(
+                                                              '💼',
+                                                              style: TextStyle(
+                                                                  fontSize: 48),
+                                                            ),
+                                                          ),
+                                                        )
+                                                      : Text(
+                                                          job.emoji,
+                                                          style:
+                                                              const TextStyle(
+                                                                  fontSize: 48),
+                                                        ),
+                                                ),
+                                              ),
+                                              Padding(
+                                                padding:
+                                                    const EdgeInsets.all(10.0),
+                                                child: Column(
+                                                  crossAxisAlignment:
+                                                      CrossAxisAlignment.start,
+                                                  children: [
+                                                    Text(
+                                                      job.title,
+                                                      maxLines: 2,
+                                                      overflow:
+                                                          TextOverflow.ellipsis,
+                                                      style: TextStyle(
+                                                        fontWeight:
+                                                            FontWeight.w700,
+                                                        fontSize: 13,
+                                                        color: appTextColor,
+                                                      ),
+                                                    ),
+                                                    const SizedBox(height: 4),
+                                                    Text(
+                                                      job.company,
+                                                      maxLines: 1,
+                                                      overflow:
+                                                          TextOverflow.ellipsis,
+                                                      style: TextStyle(
+                                                        color:
+                                                            appMutedTextColor,
+                                                        fontSize: 11,
+                                                      ),
+                                                    ),
+                                                    const SizedBox(height: 4),
+                                                    Text(
+                                                      job.pay,
+                                                      style: TextStyle(
+                                                        fontWeight:
+                                                            FontWeight.w800,
+                                                        fontSize: 12,
+                                                        color: categoryColor,
+                                                      ),
+                                                    ),
+                                                    const SizedBox(height: 7),
+                                                    SizedBox(
+                                                      height: 30,
+                                                      width: double.infinity,
+                                                      child:
+                                                          OutlinedButton.icon(
+                                                        style: OutlinedButton
+                                                            .styleFrom(
+                                                          foregroundColor:
+                                                              categoryColor,
+                                                          padding:
+                                                              EdgeInsets.zero,
+                                                          visualDensity:
+                                                              VisualDensity
+                                                                  .compact,
+                                                          side: BorderSide(
+                                                            color: categoryColor
+                                                                .withValues(
+                                                                    alpha: 0.3),
+                                                          ),
+                                                          shape:
+                                                              RoundedRectangleBorder(
+                                                            borderRadius:
+                                                                BorderRadius
+                                                                    .circular(
+                                                                        10),
+                                                          ),
+                                                        ),
+                                                        onPressed: () =>
+                                                            _showJobDetails(
+                                                                c, job),
+                                                        icon: const Icon(
+                                                          Icons
+                                                              .arrow_outward_rounded,
+                                                          size: 14,
+                                                        ),
+                                                        label: const Text(
+                                                          'Дэлгэрэнгүй',
+                                                          style: TextStyle(
+                                                            fontSize: 10,
+                                                            fontWeight:
+                                                                FontWeight.w700,
+                                                          ),
+                                                        ),
+                                                      ),
+                                                    ),
+                                                  ],
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                          Positioned(
+                                            top: 8,
+                                            left: 8,
+                                            child: Container(
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                horizontal: 8,
+                                                vertical: 5,
+                                              ),
+                                              decoration: BoxDecoration(
+                                                color: appRaisedSurfaceColor
+                                                    .withValues(alpha: 0.94),
+                                                borderRadius:
+                                                    BorderRadius.circular(20),
+                                              ),
+                                              child: Text(
+                                                job.category,
+                                                style: TextStyle(
+                                                  color: categoryColor,
+                                                  fontSize: 9,
+                                                  fontWeight: FontWeight.w800,
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                          Positioned(
+                                            top: 8,
+                                            right: 8,
+                                            child: _FavoriteHeartButton(
+                                              key: ValueKey(
+                                                  'job-favorite-$jobIndex'),
+                                              isSaved: isSaved,
+                                              onToggle: (saving) {
+                                                if (saving) {
+                                                  app.saved.add(jobIndex);
+                                                } else {
+                                                  app.saved.remove(jobIndex);
+                                                }
+                                                ScaffoldMessenger.of(c)
+                                                    .showSnackBar(
+                                                  SnackBar(
+                                                    content: Text(
+                                                      saving
+                                                          ? 'Профайлын хадгалсан заруудад нэмлээ'
+                                                          : 'Хадгалсан зараас хаслаа',
+                                                    ),
+                                                    duration: const Duration(
+                                                        milliseconds: 1300),
+                                                  ),
+                                                );
+                                              },
+                                              onAnimationComplete: app.change,
+                                              onSaved: (buttonContext) =>
+                                                  _flyFavoriteToProfile(
+                                                c,
+                                                buttonContext,
+                                                profileDestinationKey,
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                );
+                              },
                             ),
                           ],
                         ),
@@ -1063,9 +3136,7 @@ Future<void> _deleteBoardPost(BuildContext context, Post post) async {
 }
 
 class BoardTab extends StatefulWidget {
-  final int? focusPostId;
-
-  const BoardTab({super.key, this.focusPostId});
+  const BoardTab({super.key});
 
   @override
   State<BoardTab> createState() => _BoardTabState();
@@ -1074,38 +3145,6 @@ class BoardTab extends StatefulWidget {
 class _BoardTabState extends State<BoardTab> {
   String query = '';
   String category = 'Бүгд';
-  late int? _focusedPostId;
-
-  List<Post> get _displayPosts {
-    final visible = app.posts.where((post) {
-      final matchesQuery = query.isEmpty ||
-          post.text.toLowerCase().contains(query.toLowerCase()) ||
-          post.author.name.toLowerCase().contains(query.toLowerCase());
-      final matchesCategory = category == 'Бүгд' || post.category == category;
-      return matchesQuery && matchesCategory;
-    }).toList();
-    if (_focusedPostId != null) {
-      final focused = app.posts.where(
-        (post) => post.backendId == _focusedPostId,
-      );
-      if (focused.isNotEmpty) {
-        visible.remove(focused.first);
-        visible.insert(0, focused.first);
-      }
-    }
-    return visible;
-  }
-
-  @override
-  void initState() {
-    super.initState();
-    _focusedPostId = widget.focusPostId;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) {
-        unawaited(app.loadPosts(force: _focusedPostId != null));
-      }
-    });
-  }
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
@@ -1183,31 +3222,6 @@ class _BoardTabState extends State<BoardTab> {
                 ),
               ),
               const SizedBox(height: 14),
-              if (app.postsError != null)
-                Container(
-                  margin: const EdgeInsets.only(bottom: 12),
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: kSoft,
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          'Нийтлэлүүдийг ачаалж чадсангүй: ${app.postsError}',
-                          style: const TextStyle(color: kInk, fontSize: 12),
-                        ),
-                      ),
-                      TextButton(
-                        onPressed: () => unawaited(
-                          app.loadPosts(force: true),
-                        ),
-                        child: const Text('Дахин'),
-                      ),
-                    ],
-                  ),
-                ),
               SizedBox(
                 height: 42,
                 child: ListView(
@@ -1241,74 +3255,41 @@ class _BoardTabState extends State<BoardTab> {
                 ),
               ),
               const SizedBox(height: 14),
-              for (final p in _displayPosts)
+              for (final p in app.posts.where((p) {
+                final matchesQuery = query.isEmpty ||
+                    p.text.toLowerCase().contains(query.toLowerCase()) ||
+                    p.author.name.toLowerCase().contains(query.toLowerCase());
+                final matchesCategory =
+                    category == 'Бүгд' || p.category == category;
+                return matchesQuery && matchesCategory;
+              }))
                 Container(
-                  key: p.backendId == null
-                      ? null
-                      : ValueKey('board-post-${p.backendId}'),
                   margin: const EdgeInsets.only(bottom: 12),
                   padding: const EdgeInsets.all(14),
-                  decoration:
-                      _focusedPostId != null && p.backendId == _focusedPostId
-                          ? BoxDecoration(
-                              color: Colors.white,
-                              borderRadius: BorderRadius.circular(22),
-                              border: Border.all(color: kAcc, width: 2),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: kPri.withAlpha(30),
-                                  blurRadius: 16,
-                                  offset: const Offset(0, 6),
-                                ),
-                              ],
-                            )
-                          : cardBox(),
+                  decoration: cardBox(),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Row(
                         children: [
-                          InkWell(
-                            borderRadius: BorderRadius.circular(24),
-                            onTap: () => Navigator.push(
-                              c,
-                              MaterialPageRoute(
-                                builder: (_) =>
-                                    StudentProfilePage(user: p.author),
-                              ),
-                            ),
-                            child: avatar(
-                              p.author,
-                              r: 16,
-                              showOnline: true,
-                            ),
-                          ),
+                          avatar(p.author, r: 16),
                           const SizedBox(width: 10),
                           Expanded(
-                            child: InkWell(
-                              onTap: () => Navigator.push(
-                                c,
-                                MaterialPageRoute(
-                                  builder: (_) =>
-                                      StudentProfilePage(user: p.author),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  p.author.name,
+                                  style: const TextStyle(
+                                      fontWeight: FontWeight.w800,
+                                      fontSize: 16),
                                 ),
-                              ),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    p.author.name,
-                                    style: const TextStyle(
-                                        fontWeight: FontWeight.w800,
-                                        fontSize: 16),
-                                  ),
-                                  Text(
-                                    '${p.author.year}-р курс · 2ц өмнө',
-                                    style: const TextStyle(
-                                        color: Colors.black54, fontSize: 12),
-                                  ),
-                                ],
-                              ),
+                                Text(
+                                  '${p.author.year}-р курс · 2ц өмнө',
+                                  style: TextStyle(
+                                      color: appMutedTextColor, fontSize: 12),
+                                ),
+                              ],
                             ),
                           ),
                           Container(
@@ -1357,35 +3338,6 @@ class _BoardTabState extends State<BoardTab> {
                           child: Text(
                             p.text,
                             style: const TextStyle(fontSize: 16),
-                          ),
-                        ),
-                      if (p.img != null || p.imageUrl != null)
-                        Padding(
-                          padding: const EdgeInsets.only(top: 12),
-                          child: ClipRRect(
-                            borderRadius: BorderRadius.circular(14),
-                            child: p.img != null
-                                ? Image.memory(
-                                    p.img!,
-                                    width: double.infinity,
-                                    height: 220,
-                                    fit: BoxFit.cover,
-                                  )
-                                : Image.network(
-                                    p.imageUrl!,
-                                    width: double.infinity,
-                                    height: 220,
-                                    fit: BoxFit.cover,
-                                    errorBuilder: (_, __, ___) => Container(
-                                      height: 120,
-                                      color: kSoft,
-                                      alignment: Alignment.center,
-                                      child: const Icon(
-                                        Icons.broken_image_outlined,
-                                        color: kPri,
-                                      ),
-                                    ),
-                                  ),
                           ),
                         ),
                       if (p.comments.isNotEmpty)
@@ -1446,27 +3398,20 @@ class _BoardTabState extends State<BoardTab> {
                       Row(
                         children: [
                           TextButton.icon(
-                            onPressed: () async {
-                              try {
-                                await app.togglePostLike(p);
-                              } on Exception catch (error) {
-                                if (c.mounted) {
-                                  ScaffoldMessenger.of(c).showSnackBar(
-                                    SnackBar(
-                                      content: Text(error.toString()),
-                                    ),
-                                  );
-                                }
-                              }
+                            onPressed: () {
+                              p.likes.contains(app.me)
+                                  ? p.likes.remove(app.me)
+                                  : p.likes.add(app.me!);
+                              app.change();
                             },
                             icon: Icon(
-                              p.likedByMe
+                              p.likes.contains(app.me)
                                   ? Icons.favorite
                                   : Icons.favorite_border,
                               size: 18,
                               color: appAccentColor,
                             ),
-                            label: Text('${p.likeCount}'),
+                            label: Text('${p.likes.length}'),
                           ),
                           TextButton.icon(
                             onPressed: () async {
@@ -1476,17 +3421,8 @@ class _BoardTabState extends State<BoardTab> {
                                 'Сэтгэгдэл бичих...',
                               );
                               if (t != null && t.isNotEmpty) {
-                                try {
-                                  await app.addPostComment(p, t);
-                                } on Exception catch (error) {
-                                  if (c.mounted) {
-                                    ScaffoldMessenger.of(c).showSnackBar(
-                                      SnackBar(
-                                        content: Text(error.toString()),
-                                      ),
-                                    );
-                                  }
-                                }
+                                p.comments.add((app.me!, t));
+                                app.change();
                               }
                             },
                             icon: const Icon(
@@ -1510,7 +3446,6 @@ void addPostSheet(BuildContext context) {
   final text = TextEditingController();
   Uint8List? img;
   var category = 'Материал';
-  var submitting = false;
 
   showModalBottomSheet(
     context: context,
@@ -1810,33 +3745,19 @@ void addPostSheet(BuildContext context) {
                             fontSize: 14,
                           ),
                         ),
-                        onPressed: (text.text.trim().isEmpty && img == null) ||
-                                submitting
+                        onPressed: text.text.trim().isEmpty && img == null
                             ? null
-                            : () async {
-                                setM(() => submitting = true);
-                                try {
-                                  await app.createPost(
-                                    text: text.text.trim(),
-                                    category: category,
-                                    image: img,
-                                  );
-                                  if (ctx.mounted) Navigator.pop(ctx);
-                                } on Exception catch (error) {
-                                  if (ctx.mounted) {
-                                    setM(() => submitting = false);
-                                    ScaffoldMessenger.of(ctx).showSnackBar(
-                                      SnackBar(
-                                        content: Text(error.toString()),
-                                      ),
-                                    );
-                                  }
-                                }
+                            : () {
+                                app.posts.insert(
+                                  0,
+                                  Post(app.me!, text.text.trim(), img, null,
+                                      category),
+                                );
+                                app.change();
+                                Navigator.pop(ctx);
                               },
                         icon: const Icon(Icons.send_rounded, size: 17),
-                        label: Text(
-                          submitting ? 'Нийтэлж байна...' : 'Нийтлэх',
-                        ),
+                        label: const Text('Нийтлэх'),
                       ),
                     ),
                   ],
