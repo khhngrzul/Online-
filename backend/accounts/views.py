@@ -57,10 +57,14 @@ class PresenceView(APIView):
     def post(self, request):
         now = timezone.now()
         StudentProfile.objects.filter(user=request.user).update(last_seen=now)
-        online_codes = StudentProfile.objects.filter(
+        online_profiles = StudentProfile.objects.select_related('user').filter(
             last_seen__gte=now - PRESENCE_TIMEOUT,
-        ).values_list('student_code', flat=True)
-        return Response({'online_codes': list(online_codes)})
+        )
+        online_codes = [
+            profile.student_code or profile.user.username
+            for profile in online_profiles
+        ]
+        return Response({'online_codes': online_codes})
 
 
 class StudentSearchView(generics.ListAPIView):
