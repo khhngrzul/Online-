@@ -1,7 +1,11 @@
 from rest_framework import status
 from rest_framework.test import APITestCase
+from django.contrib.auth import get_user_model
+from django.core.cache import cache
+from unittest.mock import MagicMock, patch
 
-from .models import StudentProfile
+from .models import StudentProfile, TuitionBalance
+from .school_info import answer_school_question
 
 
 class StudentAuthApiTests(APITestCase):
@@ -88,3 +92,135 @@ class StudentAuthApiTests(APITestCase):
         )
 
         self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
+
+    def test_student_can_only_read_their_own_tuition_balances(self):
+        user_model = get_user_model()
+        student = user_model.objects.create_user(
+            username='STU24002',
+            password='SafeCampus!2402',
+        )
+        profile = StudentProfile.objects.create(
+            user=student,
+            student_code='STU24002',
+            phone_number='99112244',
+        )
+        other = user_model.objects.create_user(
+            username='STU24003',
+            password='SafeCampus!2403',
+        )
+        other_profile = StudentProfile.objects.create(
+            user=other,
+            student_code='STU24003',
+            phone_number='99112255',
+        )
+        own_balance = TuitionBalance.objects.create(
+            profile=profile,
+            academic_year='2026-2027',
+            semester=TuitionBalance.Semester.FIRST,
+            total_amount='2500000',
+            paid_amount='1000000',
+            due_date='2026-09-01',
+        )
+        TuitionBalance.objects.create(
+            profile=other_profile,
+            academic_year='2026-2027',
+            semester=TuitionBalance.Semester.FIRST,
+            total_amount='3000000',
+            paid_amount='0',
+        )
+
+        self.client.force_authenticate(user=student)
+        response = self.client.get('/api/auth/payments/me/')
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(len(response.data), 1)
+        self.assertEqual(response.data[0]['id'], own_balance.id)
+        self.assertEqual(response.data[0]['remaining_amount'], '1500000.00')
+
+    def test_tuition_balances_require_authentication(self):
+        response = self.client.get('/api/auth/payments/me/')
+
+        self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
+
+    def test_student_without_a_profile_cannot_read_tuition_balances(self):
+        user = get_user_model().objects.create_user(
+            username='staff-without-profile',
+            password='SafeCampus!2404',
+        )
+        self.client.force_authenticate(user=user)
+
+        response = self.client.get('/api/auth/payments/me/')
+
+        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+
+    @patch('accounts.views.answer_school_question')
+    def test_school_info_uses_official_site_answer(self, answer_school_question):
+        answer_school_question.return_value = {
+            'answer': 'Албан ёсны мэдээлэл.',
+            'source_url': 'https://mandakh.edu.mn/usuult-hariult',
+            'source_title': 'Элсэгчдэд зориулсан асуулт, хариулт',
+        }
+
+        response = self.client.get(
+            '/api/auth/school-info/',
+            {'q': 'Сургалтын төлбөр хэд вэ?'},
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.data['answer'], 'Албан ёсны мэдээлэл.')
+        self.assertTrue(response.data['source_url'].startswith('https://mandakh.edu.mn/'))
+        answer_school_question.assert_called_once_with('Сургалтын төлбөр хэд вэ?')
+
+    def test_school_info_requires_a_short_question(self):
+        response = self.client.get('/api/auth/school-info/')
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+
+    @patch('accounts.school_info.urlopen')
+    def test_school_info_extracts_an_answer_from_official_html(self, urlopen):
+        response = MagicMock()
+        response.geturl.return_value = 'https://mandakh.edu.mn/usuult-hariult'
+        response.headers.get_content_type.return_value = 'text/html'
+        response.headers.get_content_charset.return_value = 'utf-8'
+        response.read.return_value = (
+            '<html><body><nav>Navigation only</nav>'
+            '<p><strong>Сургалтын төлбөр хэд вэ?</strong></p>'
+            '<p>Төлбөр хөтөлбөр бүрээр өөр байна.</p>'
+            '</body></html>'
+        ).encode()
+        response.__enter__.return_value = response
+        urlopen.return_value = response
+        cache.delete('mandakh-school-page:/usuult-hariult')
+
+        result = answer_school_question('Сургалтын төлбөр хэд вэ?')
+
+        self.assertIn('Төлбөр хөтөлбөр бүрээр өөр байна.', result['answer'])
+        self.assertNotIn('<html>', result['answer'])
+        self.assertEqual(
+            result['source_url'],
+            'https://mandakh.edu.mn/usuult-hariult',
+        )
+        cache.delete('mandakh-school-page:/usuult-hariult')
+
+    @patch('accounts.school_info.urlopen')
+    def test_school_contact_answer_includes_the_matching_phone(self, urlopen):
+        response = MagicMock()
+        response.geturl.return_value = 'https://mandakh.edu.mn/holboo-barih'
+        response.headers.get_content_type.return_value = 'text/html'
+        response.headers.get_content_charset.return_value = 'utf-8'
+        response.read.return_value = (
+            '<html><body><h3>Сургалтын алба</h3>'
+            '<p>Утас:</p><p>(+976) 7018-5949</p></body></html>'
+        ).encode()
+        response.__enter__.return_value = response
+        urlopen.return_value = response
+        cache.delete('mandakh-school-page:/holboo-barih')
+
+        result = answer_school_question('Сургалтын албаны утас хэд вэ?')
+
+        self.assertIn('7018-5949', result['answer'])
+        self.assertEqual(
+            result['source_url'],
+            'https://mandakh.edu.mn/holboo-barih',
+        )
+        cache.delete('mandakh-school-page:/holboo-barih')

@@ -92,15 +92,13 @@ class _MarketTabState extends State<MarketTab> {
                             height: 42,
                             padding: const EdgeInsets.all(4),
                             decoration: const BoxDecoration(
-                              color: Colors.white,
+                              color: kPri,
                               shape: BoxShape.circle,
                             ),
                             child: ClipOval(
-                              child: Image.network(
-                                'https://cdn.greensoft.mn/uploads/site/883/photos/block/38857_20201027152420_ab74ab6c05f0982361cae703d98810e9.png',
-                                fit: BoxFit.cover,
-                                errorBuilder: (_, __, ___) =>
-                                    const Icon(Icons.school, color: kPri),
+                              child: Image.asset(
+                                'assets/mandakh_logo_white.png',
+                                fit: BoxFit.contain,
                               ),
                             ),
                           ),
@@ -463,13 +461,13 @@ class _ChatsTabState extends State<ChatsTab> {
                         height: 42,
                         padding: const EdgeInsets.all(4),
                         decoration: const BoxDecoration(
-                            color: Colors.white, shape: BoxShape.circle),
+                          color: kPri,
+                          shape: BoxShape.circle,
+                        ),
                         child: ClipOval(
-                          child: Image.network(
-                            'https://cdn.greensoft.mn/uploads/site/883/photos/block/38857_20201027152420_ab74ab6c05f0982361cae703d98810e9.png',
-                            fit: BoxFit.cover,
-                            errorBuilder: (_, __, ___) =>
-                                const Icon(Icons.school, color: kPri),
+                          child: Image.asset(
+                            'assets/mandakh_logo_white.png',
+                            fit: BoxFit.contain,
                           ),
                         ),
                       ),

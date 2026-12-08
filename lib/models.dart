@@ -412,6 +412,16 @@ class AppState extends ChangeNotifier {
     );
   }
 
+  Future<List<Map<String, dynamic>>> fetchMyTuitionBalances() {
+    if (me == null) {
+      throw const ApiException('Төлбөрийн мэдээлэл харахын тулд нэвтэрнэ үү.');
+    }
+    return _api.fetchMyTuitionBalances();
+  }
+
+  Future<Map<String, String>> fetchSchoolInfo(String question) =>
+      _api.fetchSchoolInfo(question);
+
   void logout() {
     _api.clearSession();
     me = null;

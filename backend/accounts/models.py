@@ -1,5 +1,6 @@
 from django.conf import settings
 from django.db import models
+from django.db.models import F, Q
 
 
 class StudentProfile(models.Model):
@@ -15,3 +16,61 @@ class StudentProfile(models.Model):
 
     def __str__(self):
         return self.student_code
+
+
+class TuitionBalance(models.Model):
+    class Semester(models.TextChoices):
+        FIRST = '1', '1-р улирал'
+        SECOND = '2', '2-р улирал'
+        SUMMER = 'summer', 'Зуны улирал'
+
+    profile = models.ForeignKey(
+        StudentProfile,
+        on_delete=models.CASCADE,
+        related_name='tuition_balances',
+    )
+    academic_year = models.CharField(max_length=9)
+    semester = models.CharField(max_length=10, choices=Semester.choices)
+    total_amount = models.DecimalField(max_digits=12, decimal_places=2)
+    paid_amount = models.DecimalField(
+        max_digits=12,
+        decimal_places=2,
+        default=0,
+    )
+    due_date = models.DateField(null=True, blank=True)
+    note = models.CharField(max_length=300, blank=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    updated_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name='updated_tuition_balances',
+    )
+
+    class Meta:
+        ordering = ('-academic_year', 'semester')
+        constraints = [
+            models.UniqueConstraint(
+                fields=('profile', 'academic_year', 'semester'),
+                name='unique_student_tuition_period',
+            ),
+            models.CheckConstraint(
+                condition=Q(total_amount__gte=0) & Q(paid_amount__gte=0),
+                name='tuition_amounts_non_negative',
+            ),
+            models.CheckConstraint(
+                condition=Q(paid_amount__lte=F('total_amount')),
+                name='tuition_paid_not_over_total',
+            ),
+        ]
+
+    @property
+    def remaining_amount(self):
+        return self.total_amount - self.paid_amount
+
+    def __str__(self):
+        return (
+            f'{self.profile.student_code} · '
+            f'{self.academic_year} · {self.semester}'
+        )

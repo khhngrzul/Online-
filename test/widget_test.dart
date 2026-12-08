@@ -85,6 +85,40 @@ void main() {
     expect(find.text('Мессеж бичих...'), findsOneWidget);
   });
 
+  testWidgets('Home hologram animates and announcements turn automatically',
+      (tester) async {
+    addTearDown(app.logout);
+    app.me = User('Тест', 'STU24007', '', 'Програм хангамж', 1);
+    await tester.pumpWidget(const CampusApp());
+    await _pumpHome(tester);
+
+    final hologram = find.byKey(const ValueKey('home-background-hologram'));
+    expect(hologram, findsOneWidget);
+    final pointerGuards = tester.widgetList<IgnorePointer>(
+      find.ancestor(of: hologram, matching: find.byType(IgnorePointer)),
+    );
+    expect(pointerGuards.any((guard) => guard.ignoring), isTrue);
+    final firstFrame = tester.widget<CustomPaint>(hologram).painter;
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(
+      tester.widget<CustomPaint>(hologram).painter,
+      isNot(same(firstFrame)),
+    );
+
+    expect(find.text('MOVIE CLUB — шинэ элсэлт'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 4));
+    await tester.pump(const Duration(milliseconds: 1));
+    final pageTurn = find.byKey(
+      const ValueKey('home-announcement-page-turn-1'),
+    );
+    expect(tester.widget<Transform>(pageTurn).transform.storage[2].abs(),
+        greaterThan(0.5));
+    await tester.pump(const Duration(milliseconds: 1000));
+    expect(tester.widget<Transform>(pageTurn).transform.storage[2].abs(),
+        lessThan(0.01));
+    expect(find.text('Эрдэм шинжилгээний хурал XII'), findsOneWidget);
+  });
+
   testWidgets('Chat tab can search for a student and start a conversation',
       (tester) async {
     addTearDown(app.logout);
@@ -112,6 +146,36 @@ void main() {
     expect(find.text('Мессеж бичих...'), findsOneWidget);
   });
 
+  testWidgets('AI assistant does not show tuition data', (tester) async {
+    addTearDown(app.logout);
+    app.me = User('Тест', 'STU24008', '', 'Програм хангамж', 1);
+    await tester.pumpWidget(const CampusApp());
+    await _pumpHome(tester);
+
+    expect(
+        find.byKey(const ValueKey('mandakh-white-logo-home')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('home-help')));
+    await _pumpHome(tester);
+
+    expect(find.text('Миний төлбөрийн үлдэгдэл хэд вэ?'), findsNothing);
+    await tester.enterText(
+      find.byType(TextField).last,
+      'Миний төлбөрийн үлдэгдэл хэд вэ?',
+    );
+    await tester.tap(find.byTooltip('Илгээх'));
+    await _pumpHome(tester);
+
+    expect(find.textContaining('харуулахгүй'), findsOneWidget);
+    final assistantReply = find.byKey(const ValueKey('assistant-message-2'));
+    expect(
+      find.descendant(
+        of: assistantReply,
+        matching: find.textContaining('₮'),
+      ),
+      findsNothing,
+    );
+  });
+
   testWidgets('Home displays events and allows joining a club', (tester) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
@@ -126,9 +190,12 @@ void main() {
     await tester.pumpWidget(const CampusApp());
     await _pumpHome(tester);
 
+    expect(find.text('Хичээлийн материал'), findsNothing);
+    expect(find.text('Асуултаа асууж, чиглүүлэг аваарай'), findsNothing);
     await tester.tap(find.byKey(const ValueKey('home-help')));
     await _pumpHome(tester);
-    expect(find.text('AI туслах'), findsNWidgets(2));
+    expect(find.text('AI туслах'), findsOneWidget);
+    await tester.ensureVisible(find.text('Клубт яаж нэгдэх вэ?'));
     await tester.tap(find.text('Клубт яаж нэгдэх вэ?'));
     await _pumpHome(tester);
     expect(
@@ -357,6 +424,15 @@ void main() {
       find.byKey(const ValueKey('home-job-card-0')),
       240,
       scrollable: find.byType(Scrollable).first,
+    );
+    final jobImage = find.byKey(const ValueKey('home-job-image-0'));
+    expect(tester.getSize(jobImage).height, greaterThan(180));
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('home-job-card-0')),
+        matching: find.byType(ImageFiltered),
+      ),
+      findsOneWidget,
     );
     await tester.tap(find.byKey(const ValueKey('home-job-card-0')));
     await _pumpHome(tester);

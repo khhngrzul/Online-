@@ -150,9 +150,8 @@ class ApiService {
   }
 
   Future<List<Map<String, dynamic>>> fetchCategories() async {
-    final response = await _client
-        .get(_endpoint('categories'))
-        .timeout(_timeout);
+    final response =
+        await _client.get(_endpoint('categories')).timeout(_timeout);
     final data = _decodeResponse(response);
     if (data is! List) {
       throw const ApiException('Ангиллын өгөгдөл буруу форматтай байна.');
@@ -161,8 +160,7 @@ class ApiService {
   }
 
   Future<List<Map<String, dynamic>>> fetchItems() async {
-    final response =
-        await _client.get(_endpoint('items')).timeout(_timeout);
+    final response = await _client.get(_endpoint('items')).timeout(_timeout);
     final data = _decodeResponse(response);
     final results = data is List
         ? data
@@ -173,6 +171,41 @@ class ApiService {
       throw const ApiException('Зарын өгөгдөл буруу форматтай байна.');
     }
     return results.cast<Map<String, dynamic>>();
+  }
+
+  Future<List<Map<String, dynamic>>> fetchMyTuitionBalances() async {
+    var response = await _client
+        .get(_endpoint('auth/payments/me'), headers: _headers)
+        .timeout(_timeout);
+    if (response.statusCode == 401 && await _refreshAccessToken()) {
+      response = await _client
+          .get(_endpoint('auth/payments/me'), headers: _headers)
+          .timeout(_timeout);
+    }
+    final data = _decodeResponse(response);
+    if (data is! List || data.any((item) => item is! Map<String, dynamic>)) {
+      throw const ApiException('Төлбөрийн мэдээллийн формат буруу байна.');
+    }
+    return data.cast<Map<String, dynamic>>();
+  }
+
+  Future<Map<String, String>> fetchSchoolInfo(String question) async {
+    final response = await _client
+        .get(
+          _endpoint('auth/school-info', {'q': question}),
+          headers: _headers,
+        )
+        .timeout(_timeout);
+    final data = _decodeResponse(response);
+    if (data is! Map<String, dynamic> ||
+        data['answer'] is! String ||
+        data['source_url'] is! String) {
+      throw const ApiException('Сургуулийн мэдээллийн формат буруу байна.');
+    }
+    return {
+      'answer': data['answer'] as String,
+      'source_url': data['source_url'] as String,
+    };
   }
 
   Future<Map<String, dynamic>> createItem({
@@ -209,9 +242,8 @@ class ApiService {
   }
 
   Future<void> deleteItem(int id) async {
-    final response = await _client
-        .delete(_endpoint('items/$id'))
-        .timeout(_timeout);
+    final response =
+        await _client.delete(_endpoint('items/$id')).timeout(_timeout);
     if (response.statusCode < 200 || response.statusCode >= 300) {
       _decodeResponse(response);
     }
@@ -227,6 +259,19 @@ class ApiService {
       }
     }
     if (response.statusCode < 200 || response.statusCode >= 300) {
+      final contentType = response.headers['content-type']?.toLowerCase() ?? '';
+      final isHtmlError = contentType.contains('text/html') ||
+          data is String &&
+              RegExp(
+                r'^\s*<(?:!doctype\s+html|html\b)',
+                caseSensitive: false,
+              ).hasMatch(data);
+      if (isHtmlError) {
+        throw ApiException(
+          'Сервер хүсэлтийг боловсруулах үед алдаа гарлаа '
+          '(${response.statusCode}). Дараа дахин оролдоно уу.',
+        );
+      }
       if (data is Map<String, dynamic>) {
         final detail = data['detail'] ??
             data.entries
