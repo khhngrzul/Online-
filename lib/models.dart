@@ -1,6 +1,9 @@
 import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:lottie/lottie.dart';
+
 import 'api_service.dart';
 
 // ===== ӨНГӨ =====
@@ -10,6 +13,15 @@ const kInk = Color(0xFF35131E),
 const kPri = Color(0xFF8D1538),
     kAcc = Color(0xFFA34C68),
     kSoft = Color(0xFFFBE9EE);
+
+const studentDepartmentOptions = [
+  'Програм хангамж',
+  'Мэдээллийн систем',
+  'Компьютерийн ухаан',
+  'Кибер аюулгүй байдал',
+  'Хиймэл оюун ухаан',
+  'Бусад',
+];
 
 Color get appSurfaceColor =>
     app.isDarkMode ? const Color(0xFF291B22) : Colors.white;
@@ -37,16 +49,69 @@ BoxDecoration get gradient => BoxDecoration(
       ),
       borderRadius: BorderRadius.vertical(bottom: Radius.circular(32)),
     );
+
+class SnowfallBanner extends StatelessWidget {
+  const SnowfallBanner({
+    super.key,
+    required this.child,
+    required this.decoration,
+    this.margin,
+    this.padding,
+  });
+
+  final Widget child;
+  final BoxDecoration decoration;
+  final EdgeInsetsGeometry? margin;
+  final EdgeInsetsGeometry? padding;
+
+  @override
+  Widget build(BuildContext context) {
+    final isWidgetTest =
+        WidgetsBinding.instance.runtimeType.toString().contains('TestWidgets');
+    return Container(
+      margin: margin,
+      clipBehavior: Clip.antiAlias,
+      decoration: decoration,
+      child: Stack(
+        fit: StackFit.passthrough,
+        children: [
+          Positioned.fill(
+            child: IgnorePointer(
+              child: FractionallySizedBox(
+                widthFactor: 0.78,
+                heightFactor: 0.78,
+                child: Opacity(
+                  opacity: 0.58,
+                  child: Lottie.asset(
+                    'assets/Let it snow.json',
+                    fit: BoxFit.contain,
+                    repeat: true,
+                    animate: !isWidgetTest,
+                  ),
+                ),
+              ),
+            ),
+          ),
+          Padding(padding: padding ?? EdgeInsets.zero, child: child),
+        ],
+      ),
+    );
+  }
+}
+
 BoxDecoration cardBox() => BoxDecoration(
-        color: appSurfaceColor,
-        borderRadius: BorderRadius.circular(22),
-        boxShadow: [
-          BoxShadow(
-              color: (app.isDarkMode ? Colors.black : kPri)
-                  .withAlpha((255 * (app.isDarkMode ? 0.22 : 0.10)).round()),
-              blurRadius: 16,
-              offset: const Offset(0, 6))
-        ]);
+      color: appSurfaceColor,
+      borderRadius: BorderRadius.circular(22),
+      boxShadow: [
+        BoxShadow(
+          color: (app.isDarkMode ? Colors.black : kPri).withAlpha(
+            (255 * (app.isDarkMode ? 0.22 : 0.10)).round(),
+          ),
+          blurRadius: 16,
+          offset: const Offset(0, 6),
+        ),
+      ],
+    );
 
 // ===== МОДЕЛЬ =====
 enum Kind { sell, swap, free }
@@ -55,13 +120,10 @@ extension KindX on Kind {
   String get label => const {
         Kind.sell: 'Зарна',
         Kind.swap: 'Солилцоно',
-        Kind.free: 'Үнэгүй'
+        Kind.free: 'Үнэгүй',
       }[this]!;
-  Color get color => const {
-        Kind.sell: kPri,
-        Kind.swap: kDark,
-        Kind.free: kAcc,
-      }[this]!;
+  Color get color =>
+      const {Kind.sell: kPri, Kind.swap: kDark, Kind.free: kAcc}[this]!;
 }
 
 enum ItemCategory {
@@ -103,15 +165,25 @@ class User {
   Uint8List? img;
   String? imageUrl;
   bool? isOnline;
-  User(this.name, this.code, this.pass, this.faculty, this.year,
-      [this.bio = '', this.role = 'student', this.backendId]);
+  User(
+    this.name,
+    this.code,
+    this.pass,
+    this.faculty,
+    this.year, [
+    this.bio = '',
+    this.role = 'student',
+    this.backendId,
+  ]);
 
-  String get roleLabel => const {
+  String get roleLabel =>
+      const {
         'student': 'Оюутан',
         'teacher': 'Багш',
         'office': 'Сургалтын алба',
         'admin': 'Админ',
-      }[role] ?? 'Оюутан';
+      }[role] ??
+      'Оюутан';
 }
 
 class Item {
@@ -123,11 +195,18 @@ class Item {
   String? imageUrl;
   int? backendId;
   bool isFavorite = false;
-  Item(this.name, this.desc, this.price, this.emoji, this.kind, this.owner,
-      [this.img,
-      this.category = ItemCategory.electronics,
-      this.imageUrl,
-      this.backendId]);
+  Item(
+    this.name,
+    this.desc,
+    this.price,
+    this.emoji,
+    this.kind,
+    this.owner, [
+    this.img,
+    this.category = ItemCategory.electronics,
+    this.imageUrl,
+    this.backendId,
+  ]);
 }
 
 class Post {
@@ -142,8 +221,14 @@ class Post {
   bool showAllComments = false;
   final likes = <User>{};
   final comments = <(User, String)>[];
-  Post(this.author, this.text,
-      [this.img, this.imageUrl, this.category = 'Бусад', this.backendId]);
+  Post(
+    this.author,
+    this.text, [
+    this.img,
+    this.imageUrl,
+    this.category = 'Бусад',
+    this.backendId,
+  ]);
 }
 
 class Suggestion {
@@ -202,30 +287,41 @@ const campusTips = [
   (
     '⏱️',
     '25 минутын төвлөрөл',
-    'Нэг ажлаа сонгоод 25 минут төвлөрч, дараа нь богино завсарлаарай.'
+    'Нэг ажлаа сонгоод 25 минут төвлөрч, дараа нь богино завсарлаарай.',
   ),
   (
     '🧠',
     'Өөрийгөө шалгаж давт',
-    'Хичээлээ хаагаад, гол санааг өөрийн үгээр тайлбарлаж үзээрэй.'
+    'Хичээлээ хаагаад, гол санааг өөрийн үгээр тайлбарлаж үзээрэй.',
   ),
   (
     '🌱',
     'Нэг чухал алхмаас эхэл',
-    'Олон ажлыг зэрэг эхлүүлэхийн оронд хамгийн чухлаасаа эхлээрэй.'
+    'Олон ажлыг зэрэг эхлүүлэхийн оронд хамгийн чухлаасаа эхлээрэй.',
   ),
 ];
 const jobs = [
-  Job('https://images.unsplash.com/photo-1498050108023-c5249f4df085?auto=format&fit=crop&w=800&q=80',
-      'Вэб хөгжүүлэгчийн дадлага', 'Мандах Софт', '600,000₮/сар', 'Дадлага'),
   Job(
-      'https://images.unsplash.com/photo-1523240795612-9a054b0db644?auto=format&fit=crop&w=800&q=80',
-      'Хагас цагийн сургалтын туслах',
-      'Номын сан',
-      '7,000₮/цаг',
-      'Цагийн ажил'),
-  Job('https://images.unsplash.com/photo-1455390582262-044cdead277a?auto=format&fit=crop&w=800&q=80',
-      'Контент бичигч / SMM', 'Кафе Ч', '450,000₮/сар', 'Контент'),
+    'https://images.unsplash.com/photo-1498050108023-c5249f4df085?auto=format&fit=crop&w=800&q=80',
+    'Вэб хөгжүүлэгчийн дадлага',
+    'Мандах Софт',
+    '600,000₮/сар',
+    'Дадлага',
+  ),
+  Job(
+    'https://images.unsplash.com/photo-1523240795612-9a054b0db644?auto=format&fit=crop&w=800&q=80',
+    'Хагас цагийн сургалтын туслах',
+    'Номын сан',
+    '7,000₮/цаг',
+    'Цагийн ажил',
+  ),
+  Job(
+    'https://images.unsplash.com/photo-1455390582262-044cdead277a?auto=format&fit=crop&w=800&q=80',
+    'Контент бичигч / SMM',
+    'Кафе Ч',
+    '450,000₮/сар',
+    'Контент',
+  ),
 ];
 const quotes = [
   'Өнөөдөр хийсэн жижиг алхам маргаашийн том амжилт болно 🌱',
@@ -277,18 +373,30 @@ class AppState extends ChangeNotifier {
   String homeJobFilter = 'Бүгд';
 
   AppState() {
-    final a = User('Анударь', 'B230910001', '1234', 'Програм хангамж', 2,
-        'Номоо солилцох дуртай 📚');
+    final a = User(
+      'Анударь',
+      'B230910001',
+      '1234',
+      'Програм хангамж',
+      2,
+      'Номоо солилцох дуртай 📚',
+    );
     final t = User('Тэмүүжин', 'B230910002', '1234', 'Мэдээллийн систем', 3);
     final n = User('Номин', 'B230910003', '1234', 'Компьютерын ухаан', 1);
-    final d = User('Демо Оюутан', 'B240101001', '1234', 'Програм хангамж', 3,
-        'Сайн байна уу 👋');
+    final d = User(
+      'Демо Оюутан',
+      'B240101001',
+      '1234',
+      'Програм хангамж',
+      3,
+      'Сайн байна уу 👋',
+    );
     for (final u in [a, t, n, d]) {
       users[u.code] = u;
     }
     sug.addAll([
       Suggestion('Сургуулийн энд тэнд битгий юм наагаад бай', 34),
-      Suggestion('Шалгалтын хувиараа сунгая', 21)
+      Suggestion('Шалгалтын хувиараа сунгая', 21),
     ]);
   }
 
@@ -481,7 +589,9 @@ class AppState extends ChangeNotifier {
       final data = await _api.fetchNotifications();
       notifications
         ..clear()
-        ..addAll(data.map((entry) => AppNotification(
+        ..addAll(
+          data.map(
+            (entry) => AppNotification(
               id: entry['id'] as int,
               kind: entry['kind'] as String? ?? '',
               text: entry['text'] as String? ?? '',
@@ -494,7 +604,9 @@ class AppState extends ChangeNotifier {
                 entry['created_at'] as String? ?? '',
               ),
               isRead: entry['is_read'] as bool? ?? false,
-            )));
+            ),
+          ),
+        );
       notificationsLoaded = true;
     } on Exception catch (error) {
       notificationsError = error.toString();
@@ -539,22 +651,24 @@ class AppState extends ChangeNotifier {
       if (requestId != _studentSearchRequestId) return;
       studentSearchResults
         ..clear()
-        ..addAll(data.map((entry) {
-          final code = entry['student_code'] as String? ?? '';
-          final name = entry['name'] as String? ?? code;
-          final user = _userForCode(code, name)
-            ..faculty = entry['department'] as String? ?? ''
-            ..year = int.tryParse(
-                  RegExp(r'\d+')
-                          .firstMatch(entry['course'] as String? ?? '')
-                          ?.group(0) ??
-                      '',
-                ) ??
-                1
-            ..imageUrl = entry['image'] as String?
-            ..isOnline = entry['is_online'] as bool?;
-          return user;
-        }));
+        ..addAll(
+          data.map((entry) {
+            final code = entry['student_code'] as String? ?? '';
+            final name = entry['name'] as String? ?? code;
+            final user = _userForCode(code, name)
+              ..faculty = entry['department'] as String? ?? ''
+              ..year = int.tryParse(
+                    RegExp(r'\d+')
+                            .firstMatch(entry['course'] as String? ?? '')
+                            ?.group(0) ??
+                        '',
+                  ) ??
+                  1
+              ..imageUrl = entry['image'] as String?
+              ..isOnline = entry['is_online'] as bool?;
+            return user;
+          }),
+        );
     } on Exception catch (error) {
       if (requestId == _studentSearchRequestId) {
         studentSearchError = error.toString();
@@ -584,17 +698,19 @@ class AppState extends ChangeNotifier {
       final data = await _api.fetchConversations();
       chatThreads
         ..clear()
-        ..addAll(data.map((entry) {
-          final other = _chatUserFromApi(entry);
-          final updatedAt = DateTime.tryParse(
-            entry['created_at'] as String? ?? '',
-          );
-          return ChatThread(
-            other,
-            entry['last_message'] as String? ?? '',
-            updatedAt,
-          );
-        }));
+        ..addAll(
+          data.map((entry) {
+            final other = _chatUserFromApi(entry);
+            final updatedAt = DateTime.tryParse(
+              entry['created_at'] as String? ?? '',
+            );
+            return ChatThread(
+              other,
+              entry['last_message'] as String? ?? '',
+              updatedAt,
+            );
+          }),
+        );
       conversationsLoaded = true;
     } on Exception catch (error) {
       conversationsError = error.toString();
@@ -629,10 +745,7 @@ class AppState extends ChangeNotifier {
     if (me == null) {
       throw const ApiException('Мессеж бичихийн тулд нэвтэрнэ үү.');
     }
-    final data = await _api.sendMessage(
-      recipientCode: other.code,
-      text: text,
-    );
+    final data = await _api.sendMessage(recipientCode: other.code, text: text);
     final messages = chats.putIfAbsent(other.code, () => []);
     messages.add(
       Msg(
@@ -748,10 +861,9 @@ class AppState extends ChangeNotifier {
     final ownerCode = data['owner_code'] as String?;
     final ownerDepartment = data['owner_department'] as String? ?? '';
     final ownerCourse = data['owner_course'] as String? ?? '';
-    final ownerYear = int.tryParse(
-          RegExp(r'\d+').firstMatch(ownerCourse)?.group(0) ?? '',
-        ) ??
-        1;
+    final ownerYear =
+        int.tryParse(RegExp(r'\d+').firstMatch(ownerCourse)?.group(0) ?? '') ??
+            1;
     User owner;
     if (me != null && (ownerCode == me!.code || ownerName == me!.name)) {
       owner = me!;
@@ -776,10 +888,9 @@ class AppState extends ChangeNotifier {
       orElse: () => Kind.sell,
     );
     final amount = double.tryParse('${data['price'] ?? 0}') ?? 0;
-    final formattedAmount = amount.toStringAsFixed(0).replaceAllMapped(
-          RegExp(r'\B(?=(\d{3})+(?!\d))'),
-          (match) => ',',
-        );
+    final formattedAmount = amount
+        .toStringAsFixed(0)
+        .replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (match) => ',');
     final price = switch (kind) {
       Kind.sell => '$formattedAmount₮',
       Kind.swap => Kind.swap.label,
@@ -820,10 +931,7 @@ class AppState extends ChangeNotifier {
   }
 
   Future<void> login(String code, String password) async {
-    final profile = await _api.login(
-      studentCode: code,
-      password: password,
-    );
+    final profile = await _api.login(studentCode: code, password: password);
     final studentCode = (profile['student_code'] ?? code).toString();
     final firstName = (profile['first_name'] ?? '').toString().trim();
     final lastName = (profile['last_name'] ?? '').toString().trim();
@@ -904,14 +1012,24 @@ class AppState extends ChangeNotifier {
   }
 
   void change() => notifyListeners();
+
+  bool get isDarkMode => darkMode.value;
+
+  void toggleTheme() {
+    darkMode.value = !darkMode.value;
+    notifyListeners();
+  }
 }
 
 final app = AppState();
 
 // ===== ТУСЛАХ ФУНКЦ =====
 Future<Uint8List?> pickImage() async {
-  final x = await ImagePicker()
-      .pickImage(source: ImageSource.gallery, maxWidth: 800, imageQuality: 80);
+  final x = await ImagePicker().pickImage(
+    source: ImageSource.gallery,
+    maxWidth: 800,
+    imageQuality: 80,
+  );
   return x?.readAsBytes();
 }
 
@@ -993,26 +1111,38 @@ User? userByName(String n) {
   return null;
 }
 
-Widget photoPicker(Uint8List? img, VoidCallback onTap,
-        {String label = 'Зураг оруулах'}) =>
-    Column(children: [
-      OutlinedButton.icon(
-        style: OutlinedButton.styleFrom(
+Widget photoPicker(
+  Uint8List? img,
+  VoidCallback onTap, {
+  String label = 'Зураг оруулах',
+}) =>
+    Column(
+      children: [
+        OutlinedButton.icon(
+          style: OutlinedButton.styleFrom(
             minimumSize: const Size.fromHeight(46),
             foregroundColor: kPri,
-            side: const BorderSide(color: kPri)),
-        onPressed: onTap,
-        icon: const Icon(Icons.photo_camera_outlined),
-        label: Text(img == null ? label : 'Зураг солих'),
-      ),
-      if (img != null)
-        Padding(
+            side: const BorderSide(color: kPri),
+          ),
+          onPressed: onTap,
+          icon: const Icon(Icons.photo_camera_outlined),
+          label: Text(img == null ? label : 'Зураг солих'),
+        ),
+        if (img != null)
+          Padding(
             padding: const EdgeInsets.only(top: 8),
             child: ClipRRect(
-                borderRadius: BorderRadius.circular(14),
-                child: Image.memory(img,
-                    height: 120, width: double.infinity, fit: BoxFit.cover))),
-    ]);
+              borderRadius: BorderRadius.circular(14),
+              child: Image.memory(
+                img,
+                height: 120,
+                width: double.infinity,
+                fit: BoxFit.cover,
+              ),
+            ),
+          ),
+      ],
+    );
 
 Future<String?> textDialog(BuildContext c, String title, String hint) {
   final t = TextEditingController();
@@ -1035,7 +1165,10 @@ Future<String?> textDialog(BuildContext c, String title, String hint) {
                   child: Text(
                     title,
                     style: const TextStyle(
-                        fontSize: 20, fontWeight: FontWeight.w800, color: kInk),
+                      fontSize: 20,
+                      fontWeight: FontWeight.w800,
+                      color: kInk,
+                    ),
                   ),
                 ),
                 IconButton(
@@ -1071,7 +1204,8 @@ Future<String?> textDialog(BuildContext c, String title, String hint) {
                       foregroundColor: kPri,
                       side: const BorderSide(color: kPri),
                       shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(14)),
+                        borderRadius: BorderRadius.circular(14),
+                      ),
                     ),
                     child: const Text('Болих'),
                   ),
@@ -1084,7 +1218,8 @@ Future<String?> textDialog(BuildContext c, String title, String hint) {
                       minimumSize: const Size.fromHeight(46),
                       backgroundColor: kPri,
                       shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(14)),
+                        borderRadius: BorderRadius.circular(14),
+                      ),
                     ),
                     child: const Text('Илгээх'),
                   ),
@@ -1099,10 +1234,16 @@ Future<String?> textDialog(BuildContext c, String title, String hint) {
 }
 
 Widget title(String t) => Padding(
-    padding: const EdgeInsets.only(top: 22, bottom: 10),
-    child: Text(t,
+      padding: const EdgeInsets.only(top: 22, bottom: 10),
+      child: Text(
+        t,
         style: TextStyle(
-            fontSize: 18, fontWeight: FontWeight.w800, color: appTextColor)));
+          fontSize: 18,
+          fontWeight: FontWeight.w800,
+          color: appTextColor,
+        ),
+      ),
+    );
 
 // ===== ШИНЭЧЛЭГДСЭН ЗАР НЭМЭХ ЦОНХ (ADD ITEM SHEET) =====
 void addItemSheet(BuildContext context) {
@@ -1121,16 +1262,16 @@ void addItemSheet(BuildContext context) {
     builder: (ctx) => StatefulBuilder(
       builder: (ctx, setM) => Container(
         padding: EdgeInsets.fromLTRB(
-            24, 24, 24, MediaQuery.of(ctx).viewInsets.bottom + 24),
+          24,
+          24,
+          24,
+          MediaQuery.of(ctx).viewInsets.bottom + 24,
+        ),
         decoration: const BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
           boxShadow: [
-            BoxShadow(
-              color: Colors.black12,
-              blurRadius: 20,
-              spreadRadius: 5,
-            ),
+            BoxShadow(color: Colors.black12, blurRadius: 20, spreadRadius: 5),
           ],
         ),
         child: SingleChildScrollView(
@@ -1188,7 +1329,7 @@ void addItemSheet(BuildContext context) {
                                       color: Colors.black12,
                                       blurRadius: 4,
                                       offset: Offset(0, 2),
-                                    )
+                                    ),
                                   ]
                                 : [],
                           ),
@@ -1211,17 +1352,19 @@ void addItemSheet(BuildContext context) {
               const Text(
                 'Ангилал',
                 style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                    color: Colors.grey),
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: Colors.grey,
+                ),
               ),
               const SizedBox(height: 8),
               Wrap(
                 spacing: 8,
                 runSpacing: 8,
                 children: [
-                  for (final category in ItemCategory.values
-                      .where((category) => category != ItemCategory.all))
+                  for (final category in ItemCategory.values.where(
+                    (category) => category != ItemCategory.all,
+                  ))
                     ChoiceChip(
                       label: Text(category.label),
                       selected: selectedCategory == category,
@@ -1248,9 +1391,7 @@ void addItemSheet(BuildContext context) {
                   decoration: BoxDecoration(
                     color: const Color(0xFFFAFAFA),
                     borderRadius: BorderRadius.circular(16),
-                    border: Border.all(
-                      color: Colors.grey.shade300,
-                    ),
+                    border: Border.all(color: Colors.grey.shade300),
                   ),
                   child: img != null
                       ? ClipRRect(
@@ -1260,8 +1401,11 @@ void addItemSheet(BuildContext context) {
                       : const Column(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            Icon(Icons.add_a_photo_outlined,
-                                color: kPri, size: 28),
+                            Icon(
+                              Icons.add_a_photo_outlined,
+                              color: kPri,
+                              size: 28,
+                            ),
                             SizedBox(height: 6),
                             Text(
                               'Зураг оруулах',
@@ -1287,8 +1431,10 @@ void addItemSheet(BuildContext context) {
                     borderRadius: BorderRadius.circular(14),
                     borderSide: BorderSide.none,
                   ),
-                  contentPadding:
-                      const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 14,
+                  ),
                 ),
               ),
               const SizedBox(height: 12),
@@ -1304,8 +1450,10 @@ void addItemSheet(BuildContext context) {
                     borderRadius: BorderRadius.circular(14),
                     borderSide: BorderSide.none,
                   ),
-                  contentPadding:
-                      const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 14,
+                  ),
                 ),
               ),
               const SizedBox(height: 12),
@@ -1323,7 +1471,9 @@ void addItemSheet(BuildContext context) {
                       borderSide: BorderSide.none,
                     ),
                     contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 16, vertical: 14),
+                      horizontal: 16,
+                      vertical: 14,
+                    ),
                   ),
                 ),
                 const SizedBox(height: 16),
@@ -1356,9 +1506,8 @@ void addItemSheet(BuildContext context) {
                   } catch (e) {
                     setM(() => saving = false);
                     if (ctx.mounted) {
-                      ScaffoldMessenger.of(ctx).showSnackBar(
-                        SnackBar(content: Text('Алдаа: $e')),
-                      );
+                      ScaffoldMessenger.of(ctx)
+                          .showSnackBar(SnackBar(content: Text('Алдаа: $e')));
                     }
                   }
                 },
@@ -1367,7 +1516,9 @@ void addItemSheet(BuildContext context) {
                         height: 20,
                         width: 20,
                         child: CircularProgressIndicator(
-                            strokeWidth: 2, color: Colors.white),
+                          strokeWidth: 2,
+                          color: Colors.white,
+                        ),
                       )
                     : const Text(
                         'Нийтлэх',

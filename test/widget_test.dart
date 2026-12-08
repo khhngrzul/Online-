@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-<<<<<<< Updated upstream
 import 'package:campus_hub/main.dart';
 import 'package:campus_hub/models.dart';
 import 'package:campus_hub/nevtreh.dart';
@@ -17,8 +16,9 @@ Future<void> _pumpHome(WidgetTester tester, [int milliseconds = 350]) async {
 }
 
 void main() {
-  testWidgets('Login screen requires backend credentials',
-      (WidgetTester tester) async {
+  testWidgets('Login screen requires backend credentials', (
+    WidgetTester tester,
+  ) async {
     await tester.pumpWidget(const CampusApp());
 
     expect(find.byType(SchoolLoginScreen), findsOneWidget);
@@ -36,8 +36,9 @@ void main() {
     expect(find.text('БҮРТГҮҮЛЭХ'), findsOneWidget);
   });
 
-  testWidgets('Successful login after registration opens the home shell',
-      (tester) async {
+  testWidgets('Successful login after registration opens the home shell', (
+    tester,
+  ) async {
     addTearDown(app.logout);
     await tester.pumpWidget(const CampusApp());
 
@@ -56,14 +57,22 @@ void main() {
     expect(find.byType(Shell), findsOneWidget);
     expect(find.text('Сайн уу, Тест! ☀️'), findsOneWidget);
     expect(find.byKey(const ValueKey('home-quick-2')), findsNothing);
+    expect(find.byKey(const ValueKey('home-top-menus')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('home-top-menu-Нүүр')));
+    await tester.pumpAndSettle();
+    expect(find.text('Профайл'), findsWidgets);
+    await tester.tap(find.text('Профайл').last);
+    await tester.pumpAndSettle();
+    expect(find.byType(ProfileTab), findsOneWidget);
 
     await tester.tap(find.byKey(const ValueKey('bottom-nav-2')));
     await tester.pumpAndSettle();
     expect(find.text('Оюутнуудын самбар'), findsOneWidget);
   });
 
-  testWidgets('Home student search filters students and opens their chat',
-      (tester) async {
+  testWidgets('Home student search filters students and opens their chat', (
+    tester,
+  ) async {
     addTearDown(app.logout);
     app.me = User('Тест', 'STU24005', '', 'Програм хангамж', 1);
     await tester.pumpWidget(const CampusApp());
@@ -214,9 +223,7 @@ void main() {
       240,
       scrollable: find.byType(Scrollable).first,
     );
-    await tester.tap(
-      find.byKey(const ValueKey('home-job-filter-Цагийн ажил')),
-    );
+    await tester.tap(find.byKey(const ValueKey('home-job-filter-Цагийн ажил')));
     await _pumpHome(tester);
     expect(find.text('Хагас цагийн сургалтын туслах'), findsOneWidget);
     expect(find.text('Вэб хөгжүүлэгчийн дадлага'), findsNothing);
@@ -244,10 +251,7 @@ void main() {
     await _pumpHome(tester);
 
     expect(find.text('Клубын дэлгэрэнгүй'), findsOneWidget);
-    expect(
-      find.byType(BackdropFilter),
-      findsNWidgets(backdropsBefore + 1),
-    );
+    expect(find.byType(BackdropFilter), findsNWidgets(backdropsBefore + 1));
     await tester.tap(
       find.descendant(
         of: find.byType(BottomSheet),
@@ -269,8 +273,9 @@ void main() {
     expect(find.text('Нэгдсэн'), findsAtLeastNWidgets(1));
   });
 
-  testWidgets('Home job favorites appear in profile and theme can be toggled',
-      (tester) async {
+  testWidgets('Home job favorites appear in profile and theme can be toggled', (
+    tester,
+  ) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -286,15 +291,25 @@ void main() {
     await tester.pumpWidget(const CampusApp());
     await _pumpHome(tester);
     expect(
-        find.byKey(const ValueKey('home-study-object-layer')), findsOneWidget);
+      find.byKey(const ValueKey('home-study-object-layer')),
+      findsOneWidget,
+    );
 
     await tester.tap(find.text('Профайл').last);
     await tester.pumpAndSettle();
-    final themeToggle = find.byKey(const ValueKey('theme-toggle'));
-    expect(Theme.of(tester.element(themeToggle)).brightness, Brightness.light);
-    await tester.tap(themeToggle);
+    final quoteIndex = app.quoteIdx % quotes.length;
+    await tester.pump(const Duration(seconds: 5));
+    expect(app.quoteIdx % quotes.length, (quoteIndex + 1) % quotes.length);
+    expect(
+      find.byKey(ValueKey('profile-quote-${(quoteIndex + 1) % quotes.length}')),
+      findsOneWidget,
+    );
+    final profileMenu = find.byIcon(Icons.menu_rounded);
+    await tester.tap(profileMenu);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('profile-theme-menu-item')));
     await _pumpHome(tester);
-    expect(Theme.of(tester.element(themeToggle)).brightness, Brightness.dark);
+    expect(app.isDarkMode, isTrue);
     expect(appSurfaceColor, const Color(0xFF291B22));
 
     await tester.tap(find.byKey(const ValueKey('bottom-nav-0')));
@@ -328,9 +343,8 @@ void main() {
     );
     expect(helpQuestion.data, 'Нэвтрэхэд асуудал гарвал яах вэ?');
     expect(
-      Theme.of(
-        tester.element(find.text('Нэвтрэхэд асуудал гарвал яах вэ?')),
-      ).brightness,
+      Theme.of(tester.element(find.text('Нэвтрэхэд асуудал гарвал яах вэ?')))
+          .brightness,
       Brightness.dark,
     );
     await tester.tap(find.byTooltip('Хаах'));
@@ -338,14 +352,12 @@ void main() {
 
     final heroLayer = find.byKey(const ValueKey('home-study-object-layer'));
     final studyObjectPaint = find
-        .descendant(
-          of: heroLayer,
-          matching: find.byType(CustomPaint),
-        )
+        .descendant(of: heroLayer, matching: find.byType(CustomPaint))
         .first;
     final positionBeforeDrag = tester.widget<CustomPaint>(studyObjectPaint).key;
-    final dragListener =
-        find.byKey(const ValueKey('home-study-object-drag-listener'));
+    final dragListener = find.byKey(
+      const ValueKey('home-study-object-drag-listener'),
+    );
     final listenerTopLeft = tester.getTopLeft(dragListener);
     final listenerSize = tester.getSize(dragListener);
     final dragStart = listenerTopLeft +
@@ -355,13 +367,18 @@ void main() {
         );
     await tester.dragFrom(dragStart, const Offset(-35, 0));
     await _pumpHome(tester);
-    expect(tester.widget<CustomPaint>(studyObjectPaint).key,
-        isNot(positionBeforeDrag));
+    expect(
+      tester.widget<CustomPaint>(studyObjectPaint).key,
+      isNot(positionBeforeDrag),
+    );
 
     await tester.tap(find.text('Профайл').last);
     await tester.pumpAndSettle();
-    await tester.tap(themeToggle);
+    await tester.tap(find.byIcon(Icons.menu_rounded));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('profile-theme-menu-item')));
     await _pumpHome(tester);
+    expect(app.isDarkMode, isFalse);
     await tester.tap(find.byKey(const ValueKey('bottom-nav-0')));
     await _pumpHome(tester);
     await tester.tap(find.byKey(const ValueKey('home-profile-avatar')));
@@ -388,7 +405,9 @@ void main() {
     expect(heartScale.scale, greaterThan(1.5));
     await _pumpHome(tester, 700);
     expect(
-        find.byKey(const ValueKey('home-3d-depth-background')), findsOneWidget);
+      find.byKey(const ValueKey('home-3d-depth-background')),
+      findsOneWidget,
+    );
 
     await tester.tap(find.text('Профайл').last);
     await tester.pumpAndSettle();
@@ -436,10 +455,7 @@ void main() {
 
     final detailsSheet = find.byType(BottomSheet);
     expect(
-      find.descendant(
-        of: detailsSheet,
-        matching: find.text(jobs[0].title),
-      ),
+      find.descendant(of: detailsSheet, matching: find.text(jobs[0].title)),
       findsOneWidget,
     );
     expect(
@@ -458,8 +474,13 @@ void main() {
   testWidgets('Tapping a board author opens their profile', (tester) async {
     addTearDown(app.logout);
     final author = User('Тэмүүжин', 'STU24002', '', 'Мэдээллийн систем', 3);
-    final post = Post(author, 'Алгоритмын шалгалтын материал хэнд байна?', null,
-        null, 'Материал');
+    final post = Post(
+      author,
+      'Алгоритмын шалгалтын материал хэнд байна?',
+      null,
+      null,
+      'Материал',
+    );
     app.posts.insert(0, post);
     addTearDown(() => app.posts.remove(post));
     app.me = User('Тест', 'STU24001', '', 'Програм хангамж', 1);
@@ -472,11 +493,14 @@ void main() {
 
     expect(find.text('Оюутны профайл'), findsOneWidget);
     expect(
-        find.text('Алгоритмын шалгалтын материал хэнд байна?'), findsOneWidget);
+      find.text('Алгоритмын шалгалтын материал хэнд байна?'),
+      findsOneWidget,
+    );
   });
 
-  testWidgets('Tapping a marketplace seller opens their profile',
-      (tester) async {
+  testWidgets('Tapping a marketplace seller opens their profile', (
+    tester,
+  ) async {
     final owner = User('Зарын эзэн', 'remote-Зарын эзэн', '', '', 1);
     final item = Item(
       'Тестийн ном',
@@ -506,18 +530,15 @@ void main() {
     expect(find.text('Тестийн ном'), findsOneWidget);
   });
 
-  testWidgets('Registered students have a clear chat action on their profile',
-      (tester) async {
+  testWidgets('Registered students have a clear chat action on their profile', (
+    tester,
+  ) async {
     addTearDown(app.logout);
     final me = User('Миний нэр', 'STU24001', '', 'Програм хангамж', 1);
     final other = User('Өөр оюутан', 'STU24002', '', 'Мэдээллийн систем', 2);
     app.me = me;
 
-    await tester.pumpWidget(
-      MaterialApp(
-        home: StudentProfilePage(user: other),
-      ),
-    );
+    await tester.pumpWidget(MaterialApp(home: StudentProfilePage(user: other)));
 
     expect(find.text('Холбогдох'), findsOneWidget);
     expect(
@@ -546,8 +567,9 @@ void main() {
     app.me = me;
     app.items.add(item);
     app.favs.add(item);
-    app.posts
-        .add(Post(me, 'Миний хадгалсан нийтлэл', null, null, 'Асуулт', 202));
+    app.posts.add(
+      Post(me, 'Миний хадгалсан нийтлэл', null, null, 'Асуулт', 202),
+    );
 
     await tester.pumpWidget(
       const MaterialApp(home: Scaffold(body: ProfileTab())),
@@ -563,173 +585,5 @@ void main() {
     await tester.pump();
 
     expect(find.text('Хадгалсан ном'), findsOneWidget);
-=======
-import 'package:onlinezah/login.dart';
-import 'package:onlinezah/main.dart';
-import 'package:onlinezah/password_requirements.dart';
-import 'package:onlinezah/password_validation.dart';
-import 'package:onlinezah/register.dart';
-
-void main() {
-  group('New password validation', () {
-    test('accepts a password without a special character', () {
-      expect(validateNewPassword('Abcdefg1'), isNull);
-    });
-
-    test('requires mixed case, a digit, and 8 to 20 characters', () {
-      expect(
-        validateNewPassword('abcdefg1'),
-        'Том, жижиг англи үсэг болон тоо агуулсан байх ёстой',
-      );
-      expect(
-        validateNewPassword('Abcdefgh'),
-        'Том, жижиг англи үсэг болон тоо агуулсан байх ёстой',
-      );
-      expect(validateNewPassword('Abc1'), 'Нууц үг 8-20 тэмдэгт байх ёстой');
-      expect(
-        validateNewPassword('Abcdefghijklmnopqrst1'),
-        'Нууц үг 8-20 тэмдэгт байх ёстой',
-      );
-      expect(validateNewPassword('Abcdefghijklmnopqrs1'), isNull);
-    });
-  });
-
-  testWidgets('Password requirement indicators update while typing', (
-    WidgetTester tester,
-  ) async {
-    final passwordController = TextEditingController();
-    final confirmationController = TextEditingController();
-
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
-          body: SingleChildScrollView(
-            child: Column(
-              children: [
-                TextField(controller: passwordController),
-                PasswordRequirements(
-                  controller: passwordController,
-                  activeColor: Colors.red,
-                  textColor: Colors.black,
-                  mutedColor: Colors.grey,
-                ),
-                TextField(controller: confirmationController),
-                PasswordMatchHint(
-                  passwordController: passwordController,
-                  confirmationController: confirmationController,
-                  activeColor: Colors.red,
-                  textColor: Colors.black,
-                  mutedColor: Colors.grey,
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-
-    expect(find.byIcon(Icons.check_box_rounded), findsNothing);
-    await tester.enterText(find.byType(TextField).at(0), 'Abcdefg1');
-    await tester.enterText(find.byType(TextField).at(1), 'Abcdefg1');
-    await tester.pump();
-    expect(find.byIcon(Icons.check_box_rounded), findsNWidgets(3));
-
-    passwordController.dispose();
-    confirmationController.dispose();
-  });
-
-  testWidgets('Snail idle animation keeps moving', (WidgetTester tester) async {
-    await tester.pumpWidget(
-      const MaterialApp(home: Scaffold(body: AnimatedSnailMascot())),
-    );
-
-    final snail = find.byType(AnimatedSnailMascot);
-    final firstOffset = tester
-        .widget<Transform>(
-          find.descendant(of: snail, matching: find.byType(Transform)).first,
-        )
-        .transform
-        .getTranslation()
-        .y;
-
-    await tester.pump(const Duration(milliseconds: 450));
-
-    final nextOffset = tester
-        .widget<Transform>(
-          find.descendant(of: snail, matching: find.byType(Transform)).first,
-        )
-        .transform
-        .getTranslation()
-        .y;
-
-    expect(nextOffset, isNot(firstOffset));
-  });
-
-  testWidgets('Login shows the snail form and opens registration', (
-    WidgetTester tester,
-  ) async {
-    await tester.pumpWidget(const MyApp());
-
-    expect(find.text('Нэвтрэх'), findsOneWidget);
-    expect(find.text('Оюутны код'), findsOneWidget);
-    expect(find.text('Нууц үг'), findsOneWidget);
-    expect(
-      tester
-          .widget<Container>(find.byKey(const ValueKey('login-card')))
-          .decoration,
-      isA<BoxDecoration>().having(
-        (decoration) => decoration.color,
-        'background color',
-        Colors.white,
-      ),
-    );
-
-    final snail = find.byKey(const ValueKey('snail-mascot'));
-    final loginTab = find.text('Нэвтрэх');
-    expect(
-      tester.getTopLeft(snail).dy,
-      lessThan(tester.getTopLeft(loginTab).dy),
-    );
-
-    await tester.tap(find.text('Бүртгүүлэх'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 500));
-
-    expect(find.byType(SchoolRegisterScreen), findsOneWidget);
-    expect(find.byType(AnimatedSnailMascot), findsOneWidget);
-
-    final mascotState = tester.state<AnimatedSnailMascotState>(
-      find.byType(AnimatedSnailMascot),
-    );
-    final mascot = find.byType(AnimatedSnailMascot);
-    final registerButton = find.text('БҮРТГҮҮЛЭХ');
-    final mascotTopBeforeScroll = tester.getTopLeft(mascot).dy;
-    expect(mascotState.isReacting, isFalse);
-
-    await tester.ensureVisible(registerButton);
-    await tester.pump(const Duration(milliseconds: 50));
-    expect(tester.getTopLeft(mascot).dy, closeTo(mascotTopBeforeScroll, 4));
-
-    await tester.tap(registerButton);
-    await tester.pump();
-
-    expect(mascotState.isReacting, isTrue);
-  });
-
-  testWidgets('Registration phone number accepts at most eight digits', (
-    WidgetTester tester,
-  ) async {
-    await tester.pumpWidget(const MaterialApp(home: SchoolRegisterScreen()));
-
-    final phoneField = find.byWidgetPredicate(
-      (widget) =>
-          widget is TextField && widget.keyboardType == TextInputType.phone,
-    );
-
-    await tester.enterText(phoneField, '12ab34567890');
-    await tester.pump();
-
-    expect(tester.widget<TextField>(phoneField).controller!.text, '12345678');
->>>>>>> Stashed changes
   });
 }

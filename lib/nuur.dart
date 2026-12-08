@@ -1797,6 +1797,141 @@ class _GleamPainter extends CustomPainter {
 }
 
 // ===== НҮҮР =====
+class _HomeTopMenus extends StatelessWidget {
+  const _HomeTopMenus({required this.onOpenTab});
+
+  final ValueChanged<int> onOpenTab;
+
+  Widget _menu({
+    required BuildContext context,
+    required String label,
+    required IconData icon,
+    required List<(IconData, String, VoidCallback)> options,
+  }) {
+    return MenuAnchor(
+      style: MenuStyle(
+        backgroundColor: WidgetStatePropertyAll(appSurfaceColor),
+        surfaceTintColor: const WidgetStatePropertyAll(Colors.transparent),
+        elevation: const WidgetStatePropertyAll(14),
+        padding: const WidgetStatePropertyAll(EdgeInsets.all(6)),
+        shape: WidgetStatePropertyAll(
+          RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        ),
+      ),
+      menuChildren: [
+        for (var i = 0; i < options.length; i++)
+          TweenAnimationBuilder<double>(
+            key: ValueKey('$label-option-$i'),
+            duration: Duration(milliseconds: 180 + (i * 55)),
+            curve: Curves.easeOutCubic,
+            tween: Tween(begin: 0.7, end: 1),
+            builder: (context, value, child) => Transform.translate(
+              offset: Offset((1 - value) * 18, 0),
+              child: Opacity(opacity: value, child: child),
+            ),
+            child: MenuItemButton(
+              leadingIcon: Icon(options[i].$1, size: 18, color: appAccentColor),
+              onPressed: options[i].$3,
+              child: Text(
+                options[i].$2,
+                style: TextStyle(
+                  color: appTextColor,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          ),
+      ],
+      builder: (context, controller, _) => OutlinedButton(
+        key: ValueKey('home-top-menu-$label'),
+        onPressed: () =>
+            controller.isOpen ? controller.close() : controller.open(),
+        style: OutlinedButton.styleFrom(
+          foregroundColor: Colors.white,
+          backgroundColor: Colors.white.withValues(alpha: 0.14),
+          side: BorderSide(color: Colors.white.withValues(alpha: 0.24)),
+          padding: const EdgeInsets.symmetric(horizontal: 9),
+          minimumSize: const Size(0, 38),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+          ),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 16),
+            const SizedBox(width: 5),
+            Text(
+              label,
+              style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800),
+            ),
+            const SizedBox(width: 3),
+            const Icon(Icons.keyboard_arrow_down_rounded, size: 16),
+          ],
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => SingleChildScrollView(
+        key: const ValueKey('home-top-menus'),
+        scrollDirection: Axis.horizontal,
+        child: Row(
+          children: [
+            _menu(
+              context: context,
+              label: 'Нүүр',
+              icon: Icons.home_rounded,
+              options: [
+                (Icons.home_outlined, 'Нүүр хуудас', () => onOpenTab(0)),
+                (
+                  Icons.person_search_rounded,
+                  'Оюутан хайх',
+                  () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                            builder: (_) => const StudentSearchPage()),
+                      ),
+                ),
+                (Icons.person_outline_rounded, 'Профайл', () => onOpenTab(4)),
+              ],
+            ),
+            const SizedBox(width: 8),
+            _menu(
+              context: context,
+              label: 'Зар',
+              icon: Icons.storefront_rounded,
+              options: [
+                (Icons.storefront_outlined, 'Зарын дэлгэц', () => onOpenTab(1)),
+                (
+                  Icons.add_circle_outline_rounded,
+                  'Зар нэмэх',
+                  () => addItemSheet(context),
+                ),
+              ],
+            ),
+            const SizedBox(width: 8),
+            _menu(
+              context: context,
+              label: 'Самбар',
+              icon: Icons.forum_rounded,
+              options: [
+                (Icons.forum_outlined, 'Оюутнуудын самбар', () => onOpenTab(2)),
+                (
+                  Icons.edit_note_rounded,
+                  'Нийтлэл нэмэх',
+                  () => addPostSheet(context),
+                ),
+              ],
+            ),
+          ],
+        ),
+      );
+}
+
+// ===== НҮҮР =====
+
 class HomeTab extends StatelessWidget {
   const HomeTab({
     super.key,
@@ -1851,7 +1986,7 @@ class HomeTab extends StatelessWidget {
             child: ListView(
               padding: EdgeInsets.zero,
               children: [
-                Container(
+                SnowfallBanner(
                   decoration: gradient,
                   padding: EdgeInsets.fromLTRB(
                     20,
@@ -1981,6 +2116,8 @@ class HomeTab extends StatelessWidget {
                             ),
                           ],
                         ),
+                        const SizedBox(height: 12),
+                        _HomeTopMenus(onOpenTab: onOpenTab),
                       ],
                     ),
                   ),
