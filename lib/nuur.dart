@@ -2906,6 +2906,72 @@ class HomeTab extends StatelessWidget {
 }
 
 // ===== САМБАР =====
+Future<void> _editBoardPost(BuildContext context, Post post) async {
+  final controller = TextEditingController(text: post.text);
+  final text = await showDialog<String>(
+    context: context,
+    builder: (dialogContext) => AlertDialog(
+      title: const Text('Пост засах'),
+      content: TextField(
+        controller: controller,
+        minLines: 3,
+        maxLines: 8,
+        maxLength: 2000,
+        decoration: const InputDecoration(labelText: 'Постын текст'),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(dialogContext),
+          child: const Text('Болих'),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(dialogContext, controller.text.trim()),
+          child: const Text('Хадгалах'),
+        ),
+      ],
+    ),
+  );
+  controller.dispose();
+  if (text == null || text.isEmpty) return;
+  try {
+    await app.updatePost(post, text);
+  } catch (error) {
+    if (context.mounted) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('Засаж чадсангүй: $error')));
+    }
+  }
+}
+
+Future<void> _deleteBoardPost(BuildContext context, Post post) async {
+  final confirmed = await showDialog<bool>(
+    context: context,
+    builder: (dialogContext) => AlertDialog(
+      title: const Text('Пост устгах уу?'),
+      content: const Text('Устгасан постыг буцаах боломжгүй.'),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(dialogContext, false),
+          child: const Text('Болих'),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(dialogContext, true),
+          child: const Text('Устгах'),
+        ),
+      ],
+    ),
+  );
+  if (confirmed != true) return;
+  try {
+    await app.deletePost(post);
+  } catch (error) {
+    if (context.mounted) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('Устгаж чадсангүй: $error')));
+    }
+  }
+}
+
 class BoardTab extends StatefulWidget {
   final int? focusPostId;
 
@@ -3169,6 +3235,29 @@ class _BoardTabState extends State<BoardTab> {
                                   fontSize: 11),
                             ),
                           ),
+                          if (app.me != null &&
+                              (p.author.code == app.me!.code ||
+                                  app.me!.role == 'admin'))
+                            PopupMenuButton<String>(
+                              tooltip: 'Постын үйлдэл',
+                              onSelected: (action) {
+                                if (action == 'edit') {
+                                  _editBoardPost(c, p);
+                                } else if (action == 'delete') {
+                                  _deleteBoardPost(c, p);
+                                }
+                              },
+                              itemBuilder: (_) => const [
+                                PopupMenuItem(
+                                  value: 'edit',
+                                  child: Text('Засах'),
+                                ),
+                                PopupMenuItem(
+                                  value: 'delete',
+                                  child: Text('Устгах'),
+                                ),
+                              ],
+                            ),
                         ],
                       ),
                       if (p.text.isNotEmpty)

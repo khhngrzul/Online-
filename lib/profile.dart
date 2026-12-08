@@ -94,8 +94,31 @@ class _ProfileTabState extends State<ProfileTab> {
                             color: Colors.white,
                             fontSize: 22,
                             fontWeight: FontWeight.w800)),
-                    Text('${u.faculty} · ${u.year}-р курс · ${u.code}',
-                        style: const TextStyle(color: Colors.white70)),
+                    Text(
+                      u.role == 'student'
+                          ? '${u.faculty} · ${u.year}-р курс · ${u.code}'
+                          : (u.faculty.isEmpty
+                              ? u.code
+                              : '${u.faculty} · ${u.code}'),
+                      style: const TextStyle(color: Colors.white70),
+                    ),
+                    const SizedBox(height: 6),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 12, vertical: 5),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.18),
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Text(
+                        u.roleLabel,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w700,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ),
                     if (u.bio.isNotEmpty)
                       Padding(
                           padding: const EdgeInsets.only(top: 6),

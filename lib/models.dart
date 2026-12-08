@@ -97,12 +97,21 @@ extension ItemCategoryX on ItemCategory {
 
 class User {
   String name, code, pass, faculty, bio;
+  String role;
+  int? backendId;
   int year;
   Uint8List? img;
   String? imageUrl;
   bool? isOnline;
   User(this.name, this.code, this.pass, this.faculty, this.year,
-      [this.bio = '']);
+      [this.bio = '', this.role = 'student', this.backendId]);
+
+  String get roleLabel => const {
+        'student': 'Оюутан',
+        'teacher': 'Багш',
+        'office': 'Сургалтын алба',
+        'admin': 'Админ',
+      }[role] ?? 'Оюутан';
 }
 
 class Item {
@@ -341,6 +350,26 @@ class AppState extends ChangeNotifier {
     postsLoaded = true;
     notifyListeners();
     return post;
+  }
+
+  Future<void> updatePost(Post post, String text) async {
+    final postId = post.backendId;
+    if (postId == null) {
+      throw const ApiException('Пост серверт хадгалагдаагүй байна.');
+    }
+    await _api.updatePost(postId: postId, text: text);
+    post.text = text;
+    notifyListeners();
+  }
+
+  Future<void> deletePost(Post post) async {
+    final postId = post.backendId;
+    if (postId == null) {
+      throw const ApiException('Пост серверт хадгалагдаагүй байна.');
+    }
+    await _api.deletePost(postId);
+    posts.remove(post);
+    notifyListeners();
   }
 
   Post _postFromApi(Map<String, dynamic> data) {
@@ -807,6 +836,9 @@ class AppState extends ChangeNotifier {
       '',
       (profile['department'] ?? '').toString(),
       int.tryParse(course ?? '') ?? 1,
+      '',
+      (profile['role'] ?? 'student').toString(),
+      profile['id'] as int?,
     );
     user.imageUrl = profile['image'] as String?;
     users[studentCode] = user;

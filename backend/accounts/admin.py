@@ -1,10 +1,15 @@
 from django.contrib import admin
 
+<<<<<<< HEAD
 from .models import StudentProfile, TuitionBalance
+=======
+from .models import StudentProfile
+>>>>>>> 54db0a2e8447c17582f9cac0e8531a5da42e6e3c
 
 
 @admin.register(StudentProfile)
 class StudentProfileAdmin(admin.ModelAdmin):
+<<<<<<< HEAD
     list_display = ('student_code', 'user', 'department', 'course')
     search_fields = ('student_code', 'user__first_name', 'user__last_name')
 
@@ -36,3 +41,14 @@ class TuitionBalanceAdmin(admin.ModelAdmin):
     def save_model(self, request, obj, form, change):
         obj.updated_by = request.user
         super().save_model(request, obj, form, change)
+=======
+    list_display = ('user', 'role', 'student_code', 'department', 'course')
+    list_filter = ('role', 'department')
+    search_fields = (
+        'user__username',
+        'user__first_name',
+        'user__last_name',
+        'student_code',
+    )
+    autocomplete_fields = ('user',)
+>>>>>>> 54db0a2e8447c17582f9cac0e8531a5da42e6e3c

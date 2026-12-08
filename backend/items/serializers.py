@@ -141,7 +141,7 @@ class PostSerializer(serializers.ModelSerializer):
 
     def get_author_code(self, post):
         profile = self._student_profile(post)
-        return profile.student_code if profile else post.author.username
+        return (profile.student_code or post.author.username) if profile else post.author.username
 
     def get_department(self, post):
         profile = self._student_profile(post)

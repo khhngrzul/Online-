@@ -102,6 +102,7 @@ class RegisterSerializer(serializers.ModelSerializer):
         data['phone_number'] = profile.phone_number
         data['course'] = profile.course
         data['department'] = profile.department
+        data['role'] = profile.role
         return data
 
 
@@ -151,6 +152,7 @@ class UserProfileSerializer(serializers.ModelSerializer):
     course = serializers.SerializerMethodField()
     department = serializers.SerializerMethodField()
     image = serializers.SerializerMethodField()
+    role = serializers.SerializerMethodField()
 
     class Meta:
         model = User
@@ -164,6 +166,7 @@ class UserProfileSerializer(serializers.ModelSerializer):
             'department',
             'email',
             'image',
+            'role',
         )
 
     def _profile(self, user):
@@ -174,7 +177,7 @@ class UserProfileSerializer(serializers.ModelSerializer):
 
     def get_student_code(self, user):
         profile = self._profile(user)
-        return profile.student_code if profile else user.username
+        return (profile.student_code or user.username) if profile else user.username
 
     def get_phone_number(self, user):
         profile = self._profile(user)
@@ -196,11 +199,19 @@ class UserProfileSerializer(serializers.ModelSerializer):
         image_url = profile.image.url
         return request.build_absolute_uri(image_url) if request else image_url
 
+    def get_role(self, user):
+        if user.is_superuser:
+            return StudentProfile.Role.ADMIN
+        profile = self._profile(user)
+        return profile.role if profile else StudentProfile.Role.STUDENT
+
 
 class StudentDirectorySerializer(serializers.ModelSerializer):
+    student_code = serializers.SerializerMethodField()
     name = serializers.SerializerMethodField()
     image = serializers.SerializerMethodField()
     is_online = serializers.BooleanField(read_only=True)
+    role = serializers.CharField(read_only=True)
 
     class Meta:
         model = StudentProfile
@@ -211,11 +222,15 @@ class StudentDirectorySerializer(serializers.ModelSerializer):
             'course',
             'image',
             'is_online',
+            'role',
         )
 
     def get_name(self, profile):
         user = profile.user
         return f'{user.last_name} {user.first_name}'.strip() or user.username
+
+    def get_student_code(self, profile):
+        return profile.student_code or profile.user.username
 
     def get_image(self, profile):
         if not profile.image:

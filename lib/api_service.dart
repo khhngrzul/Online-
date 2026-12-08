@@ -330,6 +330,28 @@ class ApiService {
     return data;
   }
 
+  Future<Map<String, dynamic>> updatePost({
+    required int postId,
+    required String text,
+  }) async {
+    final response = await _authenticatedPatch(
+      _endpoint('posts/$postId'),
+      {'text': text},
+    );
+    final data = _decodeResponse(response);
+    if (data is! Map<String, dynamic>) {
+      throw const ApiException('Зассан постын хариу буруу форматтай байна.');
+    }
+    return data;
+  }
+
+  Future<void> deletePost(int postId) async {
+    final response = await _authenticatedDelete(_endpoint('posts/$postId'));
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      _decodeResponse(response);
+    }
+  }
+
   Future<List<Map<String, dynamic>>> fetchConversations() async {
     final response =
         await _authenticatedGet(_endpoint('messages/conversations'));
@@ -456,6 +478,21 @@ class ApiService {
     if (response.statusCode == 401 && await _refreshAccessToken()) {
       response = await _client
           .post(uri, headers: _headers, body: jsonEncode(body))
+          .timeout(_timeout);
+    }
+    return response;
+  }
+
+  Future<http.Response> _authenticatedPatch(
+    Uri uri,
+    Map<String, dynamic> body,
+  ) async {
+    var response = await _client
+        .patch(uri, headers: _headers, body: jsonEncode(body))
+        .timeout(_timeout);
+    if (response.statusCode == 401 && await _refreshAccessToken()) {
+      response = await _client
+          .patch(uri, headers: _headers, body: jsonEncode(body))
           .timeout(_timeout);
     }
     return response;

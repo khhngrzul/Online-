@@ -43,6 +43,11 @@ class IsOwnerOrReadOnly(BasePermission):
         return request.method in SAFE_METHODS or obj.owner_id == request.user.id
 
 
+class IsPostAuthorOrAdmin(BasePermission):
+    def has_object_permission(self, request, view, obj):
+        return request.user.is_superuser or obj.author_id == request.user.id
+
+
 class ItemViewSet(viewsets.ModelViewSet):
     permission_classes = [IsAuthenticatedOrReadOnly, IsOwnerOrReadOnly]
     queryset = Item.objects.all().order_by('-created_at')
@@ -136,6 +141,8 @@ class CategoryViewSet(viewsets.ModelViewSet):
 class PostViewSet(
     mixins.CreateModelMixin,
     mixins.ListModelMixin,
+    mixins.UpdateModelMixin,
+    mixins.DestroyModelMixin,
     viewsets.GenericViewSet,
 ):
     queryset = Post.objects.select_related(
@@ -152,6 +159,8 @@ class PostViewSet(
             self.action == 'comments' and self.request.method == 'POST'
         ):
             return [IsAuthenticated()]
+        if self.action in ('update', 'partial_update', 'destroy'):
+            return [IsAuthenticated(), IsPostAuthorOrAdmin()]
         return [AllowAny()]
 
     @action(detail=True, methods=['post'])
