@@ -539,11 +539,15 @@ class _ChatsTabState extends State<ChatsTab> {
                                 for (final entry in app.chats.entries)
                                   ListTile(
                                     leading: avatar(
-                                      userByName(entry.key),
+                                      app.users[entry.key] ??
+                                          userByName(entry.key),
                                       fallback: entry.key,
                                     ),
                                     title: Text(
-                                      entry.key,
+                                      (app.users[entry.key] ??
+                                                  userByName(entry.key))
+                                              ?.name ??
+                                          entry.key,
                                       style: const TextStyle(
                                         fontWeight: FontWeight.w700,
                                       ),
@@ -579,15 +583,51 @@ class ChatPage extends StatefulWidget {
 
 class _ChatPageState extends State<ChatPage> {
   final t = TextEditingController();
+
+  User? get _otherUser =>
+      app.users[widget.other] ?? userByName(widget.other);
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final other = _otherUser;
+      if (mounted && other != null) unawaited(app.loadMessages(other));
+    });
+  }
+
+  @override
+  void dispose() {
+    t.dispose();
+    super.dispose();
+  }
+
+  Future<void> _send() async {
+    final text = t.text.trim();
+    final other = _otherUser;
+    if (text.isEmpty || other == null) return;
+    try {
+      await app.sendMessage(other, text);
+      t.clear();
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Мессеж илгээж чадсангүй: $error')),
+        );
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) => ListenableBuilder(
         listenable: app,
         builder: (c, _) {
-          final msgs = app.chats[widget.other] ?? [];
+          final other = _otherUser;
+          final msgs = app.chats[other?.code ?? widget.other] ?? [];
           return Scaffold(
             appBar: AppBar(
                 title: Row(children: [
-              avatar(userByName(widget.other), r: 16, fallback: widget.other),
+              avatar(other, r: 16, fallback: widget.other),
               const SizedBox(width: 10),
               Text(widget.other)
             ])),
@@ -635,11 +675,7 @@ class _ChatPageState extends State<ChatPage> {
                     IconButton.filled(
                         style: IconButton.styleFrom(
                             backgroundColor: appAccentColor),
-                        onPressed: () {
-                          if (t.text.trim().isEmpty) return;
-                          app.send(widget.other, t.text.trim());
-                          t.clear();
-                        },
+                        onPressed: _send,
                         icon: const Icon(Icons.send)),
                   ]),
                 ),

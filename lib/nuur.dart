@@ -2999,7 +2999,8 @@ Future<void> _deleteBoardPost(BuildContext context, Post post) async {
 }
 
 class BoardTab extends StatefulWidget {
-  const BoardTab({super.key});
+  final int? focusPostId;
+  const BoardTab({super.key, this.focusPostId});
 
   @override
   State<BoardTab> createState() => _BoardTabState();
@@ -3008,6 +3009,30 @@ class BoardTab extends StatefulWidget {
 class _BoardTabState extends State<BoardTab> {
   String query = '';
   String category = 'Бүгд';
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) unawaited(app.loadPosts(force: widget.focusPostId != null));
+    });
+  }
+
+  List<Post> get _displayPosts {
+    final visible = app.posts.where((post) {
+      final matchesQuery = query.isEmpty ||
+          post.text.toLowerCase().contains(query.toLowerCase()) ||
+          post.author.name.toLowerCase().contains(query.toLowerCase());
+      final matchesCategory = category == 'Бүгд' || post.category == category;
+      return matchesQuery && matchesCategory;
+    }).toList();
+    final focusedId = widget.focusPostId;
+    if (focusedId != null) {
+      final index = visible.indexWhere((post) => post.backendId == focusedId);
+      if (index > 0) visible.insert(0, visible.removeAt(index));
+    }
+    return visible;
+  }
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
@@ -3117,14 +3142,7 @@ class _BoardTabState extends State<BoardTab> {
                 ),
               ),
               const SizedBox(height: 14),
-              for (final p in app.posts.where((p) {
-                final matchesQuery = query.isEmpty ||
-                    p.text.toLowerCase().contains(query.toLowerCase()) ||
-                    p.author.name.toLowerCase().contains(query.toLowerCase());
-                final matchesCategory =
-                    category == 'Бүгд' || p.category == category;
-                return matchesQuery && matchesCategory;
-              }))
+              for (final p in _displayPosts)
                 Container(
                   margin: const EdgeInsets.only(bottom: 12),
                   padding: const EdgeInsets.all(14),
