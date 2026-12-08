@@ -1,14 +1,11 @@
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
-<<<<<<< Updated upstream:lib/forget_password.dart
-=======
 import 'package:flutter/services.dart';
 
 import 'login.dart';
 import 'password_validation.dart';
 import 'password_requirements.dart';
->>>>>>> Stashed changes:lib/forgot_password.dart
 
 class ForgotPasswordScreen extends StatefulWidget {
   const ForgotPasswordScreen({super.key});
@@ -117,26 +114,6 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                 colors: [kInk, kPri, kSoft],
                 stops: [0, 0.38, 1],
               ),
-<<<<<<< Updated upstream:lib/forget_password.dart
-
-              // ================= 2. ДООД ХЭСЭГ (Цагаан карт) =================
-              Expanded(
-                child: Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.symmetric(
-                      horizontal: 28.0, vertical: 30.0),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: const BorderRadius.only(
-                      topLeft: Radius.circular(36),
-                      topRight: Radius.circular(36),
-                    ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.18),
-                        blurRadius: 25,
-                        offset: const Offset(0, -5),
-=======
             ),
           ),
           Positioned(
@@ -206,7 +183,6 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                         left: 0,
                         right: 0,
                         child: Center(child: AnimatedSnailMascot()),
->>>>>>> Stashed changes:lib/forgot_password.dart
                       ),
                     ],
                   ),
@@ -357,85 +333,6 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                           fontWeight: FontWeight.bold,
                           letterSpacing: 1.2,
                         ),
-<<<<<<< Updated upstream:lib/forget_password.dart
-                        const SizedBox(height: 16),
-
-                        // 3. Шинэ нууц үг давтах
-                        _buildLabel('Нууц үг баталгаажуулах'),
-                        const SizedBox(height: 6),
-                        _buildTextField(
-                          hintText: 'Шинэ нууц үгээ давтан оруулна уу',
-                          icon: Icons.lock_outline_rounded,
-                          isPassword: true,
-                          obscureText: obscureConfirmPassword,
-                          onTogglePassword: () {
-                            setState(() {
-                              obscureConfirmPassword = !obscureConfirmPassword;
-                            });
-                          },
-                        ),
-                        const SizedBox(height: 30),
-
-                        // Нууц үг шинэчлэх товч (Wine Gradient)
-                        Container(
-                          width: double.infinity,
-                          height: 52,
-                          decoration: BoxDecoration(
-                            gradient: const LinearGradient(
-                                colors: [wine1, wine2, wine3]),
-                            borderRadius: BorderRadius.circular(30),
-                            boxShadow: [
-                              BoxShadow(
-                                color: wine2.withValues(alpha: 0.4),
-                                blurRadius: 12,
-                                offset: const Offset(0, 5),
-                              ),
-                            ],
-                          ),
-                          child: ElevatedButton(
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: Colors.transparent,
-                              shadowColor: Colors.transparent,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(30),
-                              ),
-                            ),
-                            onPressed: () {
-                              // Нууц үг шинэчлэх логик
-                            },
-                            child: const Text(
-                              'НУУЦ ҮГ ШИНЭЧЛЭХ',
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontSize: 15,
-                                fontWeight: FontWeight.bold,
-                                letterSpacing: 1.5,
-                              ),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 24),
-
-                        // Нэвтрэх хэсэг рүү буцах холбоос
-                        Center(
-                          child: GestureDetector(
-                            onTap: () {
-                              Navigator.pop(context);
-                            },
-                            child: const Text(
-                              'Нэвтрэх хэсэг рүү буцах',
-                              style: TextStyle(
-                                color: wine2,
-                                fontWeight: FontWeight.bold,
-                                fontSize: 13,
-                              ),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 10),
-                      ],
-                    ),
-=======
                       ),
               ),
             ),
@@ -458,7 +355,6 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                     color: kPri,
                     fontWeight: FontWeight.bold,
                     fontSize: 13,
->>>>>>> Stashed changes:lib/forgot_password.dart
                   ),
                 ),
               ),
@@ -492,36 +388,6 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     bool obscureText = false,
     VoidCallback? onTogglePassword,
   }) {
-<<<<<<< Updated upstream:lib/forget_password.dart
-    return Container(
-      decoration: BoxDecoration(
-        color: const Color(0xFFF8FAFC),
-        borderRadius: BorderRadius.circular(30),
-        border: Border.all(color: inputBorderColor, width: 1.2),
-      ),
-      child: TextField(
-        obscureText: obscureText,
-        style: const TextStyle(fontSize: 13, color: darkText),
-        decoration: InputDecoration(
-          hintText: hintText,
-          hintStyle: const TextStyle(color: Colors.black38, fontSize: 13),
-          prefixIcon: Icon(icon, color: wine2, size: 20),
-          suffixIcon: isPassword
-              ? IconButton(
-                  icon: Icon(
-                    obscureText
-                        ? Icons.visibility_off_outlined
-                        : Icons.visibility_outlined,
-                    color: wine2,
-                    size: 20,
-                  ),
-                  onPressed: onTogglePassword,
-                )
-              : null,
-          border: InputBorder.none,
-          contentPadding:
-              const EdgeInsets.symmetric(horizontal: 20, vertical: 15),
-=======
     return TextField(
       controller: controller,
       obscureText: obscureText,
@@ -559,7 +425,6 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(18),
           borderSide: const BorderSide(color: kPri, width: 1.4),
->>>>>>> Stashed changes:lib/forgot_password.dart
         ),
       ),
     );

@@ -4,7 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import 'forgot_password.dart';
+import 'forget_password.dart';
 
 const kInk = Color(0xFF35131E);
 const kDeep = Color(0xFF541D30);
@@ -88,8 +88,8 @@ class AnimatedSnailMascotState extends State<AnimatedSnailMascot>
               : 0.0;
           final shakeAngle = _mood == _SnailMood.oops
               ? 0.16 *
-                    math.sin(reactionProgress * math.pi * 8) *
-                    (1 - reactionProgress)
+                  math.sin(reactionProgress * math.pi * 8) *
+                  (1 - reactionProgress)
               : 0.0;
 
           return Transform.translate(
@@ -548,9 +548,8 @@ class _SchoolLoginScreenState extends State<SchoolLoginScreen>
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 180),
             decoration: BoxDecoration(
-              gradient: selected
-                  ? const LinearGradient(colors: [kPri, kDark])
-                  : null,
+              gradient:
+                  selected ? const LinearGradient(colors: [kPri, kDark]) : null,
               borderRadius: BorderRadius.circular(24),
               boxShadow: selected
                   ? [
@@ -615,11 +614,11 @@ class _SchoolLoginScreenState extends State<SchoolLoginScreen>
           // Алдаа гарвал толгой зүүн баруун сэгсэрнэ
           final shakeAngle = _shakeController.isAnimating
               ? 0.16 *
-                    (1.0 - _shakeController.value) *
-                    ((_shakeController.value * 12.56637) % 6.28318 - 3.14159)
-                        .abs() /
-                    3.14159 *
-                    (_shakeController.value * 6 % 2 < 1 ? 1 : -1)
+                  (1.0 - _shakeController.value) *
+                  ((_shakeController.value * 12.56637) % 6.28318 - 3.14159)
+                      .abs() /
+                  3.14159 *
+                  (_shakeController.value * 6 % 2 < 1 ? 1 : -1)
               : 0.0;
 
           final idleBob = (_idleController.value - 0.5) * 2.5;
@@ -728,7 +727,7 @@ class _SchoolLoginScreenState extends State<SchoolLoginScreen>
 
 class _TuckStyleSnailPainter extends CustomPainter {
   final double
-  eyeHideProgress; // 0 = нүд дээр, 1 = толгой дотор орж байхгүй болно
+      eyeHideProgress; // 0 = нүд дээр, 1 = толгой дотор орж байхгүй болно
   final double peekProgress; // 0 = нуугдмал, 1 = зүүн нүд дээш гарч шагайх
   final double lookProgress; // -1.0 .. 1.0
   final _SnailMood mood;

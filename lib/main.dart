@@ -1,11 +1,4 @@
-<<<<<<< Updated upstream
 import 'dart:async';
-=======
-import 'package:flutter/material.dart';
-
-import 'login.dart';
-import 'register.dart';
->>>>>>> Stashed changes
 
 import 'package:flutter/material.dart';
 import 'package:liquid_bottom_nav_bar/liquid_bottom_nav_bar.dart';
@@ -389,7 +382,6 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) {
-<<<<<<< Updated upstream
     final tabs = [
       HomeTab(
         onOpenTab: _selectTab,
@@ -458,16 +450,6 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
           ),
         ),
       ),
-=======
-    return MaterialApp(
-      title: 'School Market Auth',
-      debugShowCheckedModeBanner: false,
-      home: const SchoolLoginScreen(),
-      routes: {
-        '/login': (_) => const SchoolLoginScreen(),
-        '/register': (_) => const SchoolRegisterScreen(),
-      },
->>>>>>> Stashed changes
     );
   }
 }

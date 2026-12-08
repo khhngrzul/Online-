@@ -1888,11 +1888,7 @@ class _HomeTopMenus extends StatelessWidget {
                 (
                   Icons.person_search_rounded,
                   'Оюутан хайх',
-                  () => Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                            builder: (_) => const StudentSearchPage()),
-                      ),
+                  () => _showStudentSearch(context),
                 ),
                 (Icons.person_outline_rounded, 'Профайл', () => onOpenTab(4)),
               ],
@@ -1937,18 +1933,10 @@ class HomeTab extends StatelessWidget {
     super.key,
     required this.onOpenTab,
     required this.profileDestinationKey,
-<<<<<<< HEAD
-=======
-    required this.onOpenNotifications,
->>>>>>> ae53c3e84a87ff2f98789a3e3fe7a01cd9a7199e
   });
 
   final ValueChanged<int> onOpenTab;
   final GlobalKey profileDestinationKey;
-<<<<<<< HEAD
-=======
-  final VoidCallback onOpenNotifications;
->>>>>>> ae53c3e84a87ff2f98789a3e3fe7a01cd9a7199e
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
@@ -3146,6 +3134,27 @@ class BoardTab extends StatefulWidget {
 class _BoardTabState extends State<BoardTab> {
   String query = '';
   String category = 'Бүгд';
+
+  List<Post> _visiblePosts() {
+    final visiblePosts = app.posts.where((post) {
+      final matchesQuery = query.isEmpty ||
+          post.text.toLowerCase().contains(query.toLowerCase()) ||
+          post.author.name.toLowerCase().contains(query.toLowerCase());
+      final matchesCategory = category == 'Бүгд' || post.category == category;
+      return matchesQuery && matchesCategory;
+    }).toList();
+
+    final focusedPostId = widget.focusPostId;
+    if (focusedPostId != null) {
+      visiblePosts.sort((a, b) {
+        final aIsFocused = a.backendId == focusedPostId;
+        final bIsFocused = b.backendId == focusedPostId;
+        if (aIsFocused == bIsFocused) return 0;
+        return aIsFocused ? -1 : 1;
+      });
+    }
+    return visiblePosts;
+  }
 
   @override
   void initState() {

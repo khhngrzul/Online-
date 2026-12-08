@@ -17,63 +17,63 @@ PopupMenuItem<_ProfileMenuAction> _profileMenuItem({
   Widget? trailing,
   bool destructive = false,
 }) => PopupMenuItem(
-  key: action == _ProfileMenuAction.toggleTheme
-      ? const ValueKey('profile-theme-menu-item')
-      : null,
-  value: action,
-  height: 76,
-  padding: const EdgeInsets.symmetric(horizontal: 14),
-  child: SizedBox(
-    width: 224,
-    child: Row(
-      children: [
-        Container(
-          width: 42,
-          height: 42,
-          decoration: BoxDecoration(
-            color: destructive
-                ? (app.isDarkMode
-                      ? const Color(0xFF4A2933)
-                      : const Color(0xFFF9E5E8))
-                : appSoftColor,
-            borderRadius: BorderRadius.circular(14),
-          ),
-          child: Icon(
-            icon,
-            color: destructive
-                ? (app.isDarkMode
-                      ? const Color(0xFFEF9AA7)
-                      : const Color(0xFFB63F55))
-                : appAccentColor,
-            size: 20,
-          ),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                title,
-                style: TextStyle(
-                  color: appTextColor,
-                  fontWeight: FontWeight.w700,
-                ),
+      key: action == _ProfileMenuAction.toggleTheme
+          ? const ValueKey('profile-theme-menu-item')
+          : null,
+      value: action,
+      height: 76,
+      padding: const EdgeInsets.symmetric(horizontal: 14),
+      child: SizedBox(
+        width: 224,
+        child: Row(
+          children: [
+            Container(
+              width: 42,
+              height: 42,
+              decoration: BoxDecoration(
+                color: destructive
+                    ? (app.isDarkMode
+                        ? const Color(0xFF4A2933)
+                        : const Color(0xFFF9E5E8))
+                    : appSoftColor,
+                borderRadius: BorderRadius.circular(14),
               ),
-              const SizedBox(height: 3),
-              Text(
-                subtitle,
-                style: TextStyle(color: appMutedTextColor, fontSize: 11),
+              child: Icon(
+                icon,
+                color: destructive
+                    ? (app.isDarkMode
+                        ? const Color(0xFFEF9AA7)
+                        : const Color(0xFFB63F55))
+                    : appAccentColor,
+                size: 20,
               ),
-            ],
-          ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: TextStyle(
+                      color: appTextColor,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    subtitle,
+                    style: TextStyle(color: appMutedTextColor, fontSize: 11),
+                  ),
+                ],
+              ),
+            ),
+            if (trailing != null) trailing,
+          ],
         ),
-        if (trailing != null) trailing,
-      ],
-    ),
-  ),
-);
+      ),
+    );
 
 class ProfileTab extends StatefulWidget {
   const ProfileTab({super.key});
@@ -87,58 +87,14 @@ class _ProfileTabState extends State<ProfileTab> {
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-    listenable: app,
-    builder: (c, _) {
-      final u = app.me!;
-      final mine = app.items.where((i) => i.owner == u).toList();
-      final saved = app.favs.where((i) => i.owner != u).toList();
-      final myPosts = app.posts.where((p) => p.author == u).toList();
-      Widget stat(String n, String l) => Expanded(
-        child: Column(
-          children: [
-            Text(
-              n,
-              style: TextStyle(
-                fontSize: 22,
-                fontWeight: FontWeight.w800,
-                color: app.isDarkMode ? const Color(0xFFE0A0B2) : kDark,
-              ),
-            ),
-            Text(l, style: TextStyle(fontSize: 12, color: appMutedTextColor)),
-          ],
-        ),
-      );
-      Widget row(Item i, String sub) => ListTile(
-        leading: CircleAvatar(
-          backgroundColor: appSoftColor,
-          backgroundImage: i.img != null
-              ? MemoryImage(i.img!)
-              : i.imageUrl != null
-              ? NetworkImage(i.imageUrl!)
-              : null,
-          child: i.img == null && i.imageUrl == null
-              ? Text(i.emoji.isEmpty ? '📦' : i.emoji)
-              : null,
-        ),
-        title: Text(i.name),
-        subtitle: Text(sub),
-        onTap: () =>
-            Navigator.push(c, MaterialPageRoute(builder: (_) => ItemPage(i))),
-      );
-      return ListView(
-        padding: EdgeInsets.zero,
-        children: [
-          SnowfallBanner(
-            decoration: gradient,
-            padding: EdgeInsets.fromLTRB(
-              20,
-              MediaQuery.of(c).padding.top + 20,
-              20,
-              30,
-            ),
-            child: Stack(
-              children: [
-                Column(
+        listenable: app,
+        builder: (c, _) {
+          final u = app.me!;
+          final mine = app.items.where((i) => i.owner == u).toList();
+          final saved = app.favs.where((i) => i.owner != u).toList();
+          final myPosts = app.posts.where((p) => p.author == u).toList();
+          Widget stat(String n, String l) => Expanded(
+                child: Column(
                   children: [
                     Align(
                       alignment: Alignment.topLeft,
@@ -194,434 +150,532 @@ class _ProfileTabState extends State<ProfileTab> {
                     ),
                     const SizedBox(height: 12),
                     Text(
-                      u.name,
-                      style: const TextStyle(
-                        color: Colors.white,
+                      n,
+                      style: TextStyle(
                         fontSize: 22,
                         fontWeight: FontWeight.w800,
+                        color: app.isDarkMode ? const Color(0xFFE0A0B2) : kDark,
                       ),
                     ),
-                    Text(
-                      u.role == 'student'
-                          ? '${u.faculty} · ${u.year}-р курс · ${u.code}'
-                          : (u.faculty.isEmpty
-                                ? u.code
-                                : '${u.faculty} · ${u.code}'),
-                      style: const TextStyle(color: Colors.white70),
-                    ),
-                    const SizedBox(height: 6),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 5,
-                      ),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.18),
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: Text(
-                        u.roleLabel,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontWeight: FontWeight.w700,
-                          fontSize: 12,
-                        ),
-                      ),
-                    ),
-                    if (u.bio.isNotEmpty)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 6),
-                        child: Text(
-                          u.bio,
-                          style: const TextStyle(color: Colors.white),
-                        ),
-                      ),
+            Text(l, style: TextStyle(fontSize: 12, color: appMutedTextColor)),
                   ],
                 ),
-                Positioned(
-                  top: 0,
-                  left: -12,
-                  child: IgnorePointer(
-                    child: SizedBox(
-                      width: 230,
-                      height: 230,
-                      child: Transform.flip(
-                        flipX: true,
-                        child: Lottie.asset(
-                          'assets/Christmas wind chimes.json',
-                          fit: BoxFit.contain,
-                          repeat: true,
-                          animate: !WidgetsBinding.instance.runtimeType
-                              .toString()
-                              .contains('TestWidgets'),
-                        ),
-                      ),
-                    ),
-                  ),
+              );
+          Widget row(Item i, String sub) => ListTile(
+                leading: CircleAvatar(
+                  backgroundColor: appSoftColor,
+                  backgroundImage: i.img != null
+                      ? MemoryImage(i.img!)
+                      : i.imageUrl != null
+                          ? NetworkImage(i.imageUrl!)
+                          : null,
+                  child: i.img == null && i.imageUrl == null
+                      ? Text(i.emoji.isEmpty ? '📦' : i.emoji)
+                      : null,
                 ),
-                Positioned(
-                  top: 0,
-                  right: 0,
-                  child: PopupMenuButton<_ProfileMenuAction>(
-                    tooltip: 'Профайлын сонголтууд',
-                    color: appSurfaceColor,
-                    surfaceTintColor: Colors.transparent,
-                    elevation: 14,
-                    shadowColor: Colors.black26,
-                    offset: const Offset(0, 8),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(20),
-                      side: BorderSide(color: appSoftColor),
-                    ),
-                    icon: const Icon(Icons.menu_rounded, color: Colors.white),
-                    onSelected: (action) {
-                      if (action == _ProfileMenuAction.edit) {
-                        editProfile(c);
-                      } else if (action == _ProfileMenuAction.toggleTheme) {
-                        app.toggleTheme();
-                      } else {
-                        app.logout();
-                      }
-                    },
-                    itemBuilder: (context) => [
-                      _profileMenuItem(
-                        action: _ProfileMenuAction.edit,
-                        icon: Icons.edit_rounded,
-                        title: 'Профайл засах',
-                        subtitle: 'Зураг, нэр, мэдээллээ шинэчлэх',
-                      ),
-                      const PopupMenuDivider(height: 1),
-                      _profileMenuItem(
-                        action: _ProfileMenuAction.toggleTheme,
-                        icon: app.isDarkMode
-                            ? Icons.dark_mode_rounded
-                            : Icons.light_mode_rounded,
-                        title: 'Бараан горим',
-                        subtitle: app.isDarkMode ? 'Асаалттай' : 'Унтраалттай',
-                        trailing: Icon(
-                          app.isDarkMode
-                              ? Icons.toggle_on_rounded
-                              : Icons.toggle_off_rounded,
-                          color: appAccentColor,
-                          size: 32,
-                        ),
-                      ),
-                      const PopupMenuDivider(height: 1),
-                      _profileMenuItem(
-                        action: _ProfileMenuAction.logout,
-                        icon: Icons.logout_rounded,
-                        title: 'Гарах',
-                        subtitle: 'Бүртгэлээс гарах',
-                        destructive: true,
-                      ),
-                    ],
-                  ),
+                title: Text(i.name),
+                subtitle: Text(sub),
+        onTap: () =>
+            Navigator.push(c, MaterialPageRoute(builder: (_) => ItemPage(i))),
+              );
+          return ListView(
+            padding: EdgeInsets.zero,
+            children: [
+              SnowfallBanner(
+                decoration: gradient,
+                padding: EdgeInsets.fromLTRB(
+                  20,
+                  MediaQuery.of(c).padding.top + 20,
+                  20,
+                  30,
                 ),
-              ],
-            ),
-          ),
-          Container(
-            margin: const EdgeInsets.all(16),
-            padding: const EdgeInsets.symmetric(vertical: 14),
-            decoration: cardBox(),
-            child: Row(
-              children: [
-                stat('${mine.length}', 'Миний зар'),
-                stat('${app.favs.length}', 'Хадгалсан'),
-                stat('${myPosts.length}', 'Нийтлэл'),
-              ],
-            ),
-          ),
-          _RotatingQuoteCard(userName: u.name),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 14, 16, 100),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(4),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFF2E9EC),
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: GestureDetector(
-                          onTap: () => setState(() => selectedTab = 'mine'),
-                          child: Container(
-                            height: 42,
-                            alignment: Alignment.center,
-                            decoration: BoxDecoration(
-                              color: selectedTab == 'mine'
-                                  ? Colors.white
-                                  : Colors.transparent,
-                              borderRadius: BorderRadius.circular(12),
-                              boxShadow: selectedTab == 'mine'
-                                  ? const [
-                                      BoxShadow(
-                                        color: Color(0x1A5E011C),
-                                        blurRadius: 5,
-                                      ),
-                                    ]
-                                  : null,
-                            ),
-                            child: Text(
-                              'Зарууд',
-                              style: TextStyle(
-                                color: selectedTab == 'mine' ? kPri : kInk,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                      Expanded(
-                        child: GestureDetector(
-                          onTap: () => setState(() => selectedTab = 'posts'),
-                          child: Container(
-                            height: 42,
-                            alignment: Alignment.center,
-                            decoration: BoxDecoration(
-                              color: selectedTab == 'posts'
-                                  ? Colors.white
-                                  : Colors.transparent,
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: Text(
-                              'Нийтлэл',
-                              style: TextStyle(
-                                color: selectedTab == 'posts' ? kPri : kInk,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                      Expanded(
-                        child: GestureDetector(
-                          onTap: () => setState(() => selectedTab = 'saved'),
-                          child: Container(
-                            height: 42,
-                            alignment: Alignment.center,
-                            decoration: BoxDecoration(
-                              color: selectedTab == 'saved'
-                                  ? Colors.white
-                                  : Colors.transparent,
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: Text(
-                              'Хадгалсан',
-                              style: TextStyle(
-                                color: selectedTab == 'saved' ? kPri : kInk,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 12),
-                if (selectedTab == 'mine' &&
-                    app.itemsLoading &&
-                    app.items.isEmpty)
-                  const Padding(
-                    padding: EdgeInsets.all(28),
-                    child: Center(child: CircularProgressIndicator()),
-                  ),
-                if (selectedTab == 'mine' && app.itemsError != null)
-                  _ProfileLoadError(
-                    message: app.itemsError!,
-                    onRetry: () => unawaited(app.loadItems(force: true)),
-                  ),
-                if (selectedTab == 'mine' &&
-                    !app.itemsLoading &&
-                    app.itemsError == null &&
-                    mine.isEmpty)
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.fromLTRB(20, 36, 20, 28),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(22),
-                      border: Border.all(
-                        color: kPri.withAlpha(70),
-                        style: BorderStyle.solid,
-                      ),
-                    ),
-                    child: Column(
+                child: Stack(
+                  children: [
+                    Column(
                       children: [
-                        Container(
-                          width: 58,
-                          height: 58,
-                          decoration: const BoxDecoration(
-                            color: kSoft,
-                            shape: BoxShape.circle,
-                          ),
-                          child: const Icon(
-                            Icons.storefront_outlined,
-                            color: kPri,
-                            size: 30,
-                          ),
-                        ),
-                        const SizedBox(height: 16),
-                        const Text(
-                          'Одоогоор зар алга',
-                          style: TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.w800,
-                            color: kInk,
-                          ),
-                        ),
-                        const SizedBox(height: 6),
-                        const Text(
-                          'Хэрэглэхүй ном, хэрэглээний зүйлийг\nуюулж зар эхлүүлээрэй',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(color: Colors.black54),
-                        ),
-                        const SizedBox(height: 16),
-                        FilledButton.icon(
-                          style: FilledButton.styleFrom(
-                            backgroundColor: kPri,
-                            minimumSize: const Size(220, 48),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(14),
+                        Align(
+                          alignment: Alignment.topLeft,
+                          child: Container(
+                            width: 42,
+                            height: 42,
+                            padding: const EdgeInsets.all(3),
+                            decoration: const BoxDecoration(
+                              color: Colors.white,
+                              shape: BoxShape.circle,
+                            ),
+                            child: ClipOval(
+                              child: Image.network(
+                                'https://cdn.greensoft.mn/uploads/site/883/photos/block/38857_20201027152420_ab74ab6c05f0982361cae703d98810e9.png',
+                                fit: BoxFit.cover,
+                                errorBuilder: (_, __, ___) =>
+                                    const Icon(Icons.school, color: kPri),
+                              ),
                             ),
                           ),
-                          onPressed: () => addItemSheet(c),
-                          icon: const Icon(Icons.add),
-                          label: const Text('Анхны зар нэмэх'),
                         ),
-                      ],
-                    ),
-                  ),
-                if (selectedTab == 'mine')
-                  for (final i in mine) row(i, i.price),
-                if (selectedTab == 'posts' &&
-                    app.postsLoading &&
-                    app.posts.isEmpty)
-                  const Padding(
-                    padding: EdgeInsets.all(28),
-                    child: Center(child: CircularProgressIndicator()),
-                  ),
-                if (selectedTab == 'posts' && app.postsError != null)
-                  _ProfileLoadError(
-                    message: app.postsError!,
-                    onRetry: () => unawaited(app.loadPosts(force: true)),
-                  ),
-                if (selectedTab == 'posts' &&
-                    !app.postsLoading &&
-                    app.postsError == null &&
-                    myPosts.isEmpty)
-                  const Center(
-                    child: Padding(
-                      padding: EdgeInsets.all(30),
-                      child: Text('Нийтлэл байхгүй'),
-                    ),
-                  ),
-                if (selectedTab == 'posts')
-                  for (final post in myPosts)
-                    Container(
-                      margin: const EdgeInsets.only(bottom: 10),
-                      padding: const EdgeInsets.all(14),
-                      decoration: cardBox(),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 10,
-                                  vertical: 5,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: kSoft,
-                                  borderRadius: BorderRadius.circular(99),
-                                ),
-                                child: Text(
-                                  '#${post.category}',
-                                  style: const TextStyle(
-                                    color: kPri,
-                                    fontWeight: FontWeight.w700,
-                                    fontSize: 12,
-                                  ),
-                                ),
-                              ),
-                              const Spacer(),
-                              Text(
-                                '${post.likeCount} ♡ · '
-                                '${post.comments.length} сэтгэгдэл',
-                                style: const TextStyle(
-                                  color: Colors.black54,
-                                  fontSize: 12,
-                                ),
+                        const SizedBox(height: 4),
+                        Container(
+                          width: 108,
+                          height: 108,
+                          padding: const EdgeInsets.all(4),
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            gradient: LinearGradient(
+                              begin: Alignment.topLeft,
+                              end: Alignment.bottomRight,
+                              colors: [
+                                const Color(0xFFFFD4E1),
+                                appAccentColor,
+                                const Color(0xFFFFE6EC),
+                              ],
+                            ),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withAlpha(45),
+                                blurRadius: 16,
+                                offset: const Offset(0, 6),
                               ),
                             ],
                           ),
-                          if (post.text.isNotEmpty) ...[
-                            const SizedBox(height: 10),
-                            Text(post.text),
+                          child: Container(
+                            padding: const EdgeInsets.all(3),
+                            decoration: const BoxDecoration(
+                              color: Colors.white,
+                              shape: BoxShape.circle,
+                            ),
+                            child: ClipOval(child: avatar(u, r: 46)),
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        Text(
+                          u.name,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 22,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        Text(
+                          u.role == 'student'
+                              ? '${u.faculty} · ${u.year}-р курс · ${u.code}'
+                              : (u.faculty.isEmpty
+                                  ? u.code
+                                  : '${u.faculty} · ${u.code}'),
+                          style: const TextStyle(color: Colors.white70),
+                        ),
+                        const SizedBox(height: 6),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 5,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.18),
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          child: Text(
+                            u.roleLabel,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.w700,
+                              fontSize: 12,
+                            ),
+                          ),
+                        ),
+                        if (u.bio.isNotEmpty)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 6),
+                            child: Text(
+                              u.bio,
+                              style: const TextStyle(color: Colors.white),
+                            ),
+                          ),
+                      ],
+                    ),
+                    Positioned(
+                      top: 0,
+                      left: -12,
+                      child: IgnorePointer(
+                        child: SizedBox(
+                          width: 230,
+                          height: 230,
+                          child: Transform.flip(
+                            flipX: true,
+                            child: Lottie.asset(
+                              'assets/Christmas wind chimes.json',
+                              fit: BoxFit.contain,
+                              repeat: true,
+                              animate: !WidgetsBinding.instance.runtimeType
+                                  .toString()
+                                  .contains('TestWidgets'),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    Positioned(
+                      top: 0,
+                      right: 0,
+                      child: PopupMenuButton<_ProfileMenuAction>(
+                        tooltip: 'Профайлын сонголтууд',
+                        color: appSurfaceColor,
+                        surfaceTintColor: Colors.transparent,
+                        elevation: 14,
+                        shadowColor: Colors.black26,
+                        offset: const Offset(0, 8),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(20),
+                          side: BorderSide(color: appSoftColor),
+                        ),
+                    icon: const Icon(Icons.menu_rounded, color: Colors.white),
+                        onSelected: (action) {
+                          if (action == _ProfileMenuAction.edit) {
+                            editProfile(c);
+                          } else if (action == _ProfileMenuAction.toggleTheme) {
+                            app.toggleTheme();
+                          } else {
+                            app.logout();
+                          }
+                        },
+                        itemBuilder: (context) => [
+                          _profileMenuItem(
+                            action: _ProfileMenuAction.edit,
+                            icon: Icons.edit_rounded,
+                            title: 'Профайл засах',
+                            subtitle: 'Зураг, нэр, мэдээллээ шинэчлэх',
+                          ),
+                          const PopupMenuDivider(height: 1),
+                          _profileMenuItem(
+                            action: _ProfileMenuAction.toggleTheme,
+                            icon: app.isDarkMode
+                                ? Icons.dark_mode_rounded
+                                : Icons.light_mode_rounded,
+                            title: 'Бараан горим',
+                        subtitle: app.isDarkMode ? 'Асаалттай' : 'Унтраалттай',
+                            trailing: Icon(
+                              app.isDarkMode
+                                  ? Icons.toggle_on_rounded
+                                  : Icons.toggle_off_rounded,
+                              color: appAccentColor,
+                              size: 32,
+                            ),
+                          ),
+                          const PopupMenuDivider(height: 1),
+                          _profileMenuItem(
+                            action: _ProfileMenuAction.logout,
+                            icon: Icons.logout_rounded,
+                            title: 'Гарах',
+                            subtitle: 'Бүртгэлээс гарах',
+                            destructive: true,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Container(
+                margin: const EdgeInsets.all(16),
+                padding: const EdgeInsets.symmetric(vertical: 14),
+                decoration: cardBox(),
+                child: Row(
+                  children: [
+                    stat('${mine.length}', 'Миний зар'),
+                    stat('${app.favs.length}', 'Хадгалсан'),
+                    stat('${myPosts.length}', 'Нийтлэл'),
+                  ],
+                ),
+              ),
+              _RotatingQuoteCard(userName: u.name),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 14, 16, 100),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(4),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF2E9EC),
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: GestureDetector(
+                              onTap: () => setState(() => selectedTab = 'mine'),
+                              child: Container(
+                                height: 42,
+                                alignment: Alignment.center,
+                                decoration: BoxDecoration(
+                                  color: selectedTab == 'mine'
+                                      ? Colors.white
+                                      : Colors.transparent,
+                                  borderRadius: BorderRadius.circular(12),
+                                  boxShadow: selectedTab == 'mine'
+                                      ? const [
+                                          BoxShadow(
+                                            color: Color(0x1A5E011C),
+                                            blurRadius: 5,
+                                          ),
+                                        ]
+                                      : null,
+                                ),
+                                child: Text(
+                                  'Зарууд',
+                                  style: TextStyle(
+                                    color: selectedTab == 'mine' ? kPri : kInk,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                          Expanded(
+                            child: GestureDetector(
+                          onTap: () => setState(() => selectedTab = 'posts'),
+                              child: Container(
+                                height: 42,
+                                alignment: Alignment.center,
+                                decoration: BoxDecoration(
+                                  color: selectedTab == 'posts'
+                                      ? Colors.white
+                                      : Colors.transparent,
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                child: Text(
+                                  'Нийтлэл',
+                                  style: TextStyle(
+                                    color: selectedTab == 'posts' ? kPri : kInk,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                          Expanded(
+                            child: GestureDetector(
+                          onTap: () => setState(() => selectedTab = 'saved'),
+                              child: Container(
+                                height: 42,
+                                alignment: Alignment.center,
+                                decoration: BoxDecoration(
+                                  color: selectedTab == 'saved'
+                                      ? Colors.white
+                                      : Colors.transparent,
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                child: Text(
+                                  'Хадгалсан',
+                                  style: TextStyle(
+                                    color: selectedTab == 'saved' ? kPri : kInk,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    if (selectedTab == 'mine' &&
+                        app.itemsLoading &&
+                        app.items.isEmpty)
+                      const Padding(
+                        padding: EdgeInsets.all(28),
+                        child: Center(child: CircularProgressIndicator()),
+                      ),
+                    if (selectedTab == 'mine' && app.itemsError != null)
+                      _ProfileLoadError(
+                        message: app.itemsError!,
+                        onRetry: () => unawaited(app.loadItems(force: true)),
+                      ),
+                    if (selectedTab == 'mine' &&
+                        !app.itemsLoading &&
+                        app.itemsError == null &&
+                        mine.isEmpty)
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.fromLTRB(20, 36, 20, 28),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(22),
+                          border: Border.all(
+                            color: kPri.withAlpha(70),
+                            style: BorderStyle.solid,
+                          ),
+                        ),
+                        child: Column(
+                          children: [
+                            Container(
+                              width: 58,
+                              height: 58,
+                              decoration: const BoxDecoration(
+                                color: kSoft,
+                                shape: BoxShape.circle,
+                              ),
+                              child: const Icon(
+                                Icons.storefront_outlined,
+                                color: kPri,
+                                size: 30,
+                              ),
+                            ),
+                            const SizedBox(height: 16),
+                            const Text(
+                              'Одоогоор зар алга',
+                              style: TextStyle(
+                                fontSize: 18,
+                                fontWeight: FontWeight.w800,
+                                color: kInk,
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            const Text(
+                              'Хэрэглэхүй ном, хэрэглээний зүйлийг\nуюулж зар эхлүүлээрэй',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(color: Colors.black54),
+                            ),
+                            const SizedBox(height: 16),
+                            FilledButton.icon(
+                              style: FilledButton.styleFrom(
+                                backgroundColor: kPri,
+                                minimumSize: const Size(220, 48),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(14),
+                                ),
+                              ),
+                              onPressed: () => addItemSheet(c),
+                              icon: const Icon(Icons.add),
+                              label: const Text('Анхны зар нэмэх'),
+                            ),
                           ],
+                        ),
+                      ),
+                    if (selectedTab == 'mine')
+                      for (final i in mine) row(i, i.price),
+                    if (selectedTab == 'posts' &&
+                        app.postsLoading &&
+                        app.posts.isEmpty)
+                      const Padding(
+                        padding: EdgeInsets.all(28),
+                        child: Center(child: CircularProgressIndicator()),
+                      ),
+                    if (selectedTab == 'posts' && app.postsError != null)
+                      _ProfileLoadError(
+                        message: app.postsError!,
+                        onRetry: () => unawaited(app.loadPosts(force: true)),
+                      ),
+                    if (selectedTab == 'posts' &&
+                        !app.postsLoading &&
+                        app.postsError == null &&
+                        myPosts.isEmpty)
+                      const Center(
+                        child: Padding(
+                          padding: EdgeInsets.all(30),
+                          child: Text('Нийтлэл байхгүй'),
+                        ),
+                      ),
+                    if (selectedTab == 'posts')
+                      for (final post in myPosts)
+                        Container(
+                          margin: const EdgeInsets.only(bottom: 10),
+                          padding: const EdgeInsets.all(14),
+                          decoration: cardBox(),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 10,
+                                      vertical: 5,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: kSoft,
+                                      borderRadius: BorderRadius.circular(99),
+                                    ),
+                                    child: Text(
+                                      '#${post.category}',
+                                      style: const TextStyle(
+                                        color: kPri,
+                                        fontWeight: FontWeight.w700,
+                                        fontSize: 12,
+                                      ),
+                                    ),
+                                  ),
+                                  const Spacer(),
+                                  Text(
+                                    '${post.likeCount} ♡ · '
+                                    '${post.comments.length} сэтгэгдэл',
+                                    style: const TextStyle(
+                                      color: Colors.black54,
+                                      fontSize: 12,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              if (post.text.isNotEmpty) ...[
+                                const SizedBox(height: 10),
+                                Text(post.text),
+                              ],
                           if (post.imageUrl != null || post.img != null) ...[
-                            const SizedBox(height: 10),
-                            ClipRRect(
-                              borderRadius: BorderRadius.circular(12),
-                              child: post.img != null
-                                  ? Image.memory(
-                                      post.img!,
-                                      width: double.infinity,
-                                      height: 180,
-                                      fit: BoxFit.cover,
-                                    )
-                                  : Image.network(
-                                      post.imageUrl!,
-                                      width: double.infinity,
-                                      height: 180,
-                                      fit: BoxFit.cover,
-                                      errorBuilder: (_, __, ___) =>
-                                          const SizedBox(
+                                const SizedBox(height: 10),
+                                ClipRRect(
+                                  borderRadius: BorderRadius.circular(12),
+                                  child: post.img != null
+                                      ? Image.memory(
+                                          post.img!,
+                                          width: double.infinity,
+                                          height: 180,
+                                          fit: BoxFit.cover,
+                                        )
+                                      : Image.network(
+                                          post.imageUrl!,
+                                          width: double.infinity,
+                                          height: 180,
+                                          fit: BoxFit.cover,
+                                          errorBuilder: (_, __, ___) =>
+                                              const SizedBox(
                                             height: 80,
                                             child: Icon(
                                               Icons.broken_image_outlined,
                                             ),
                                           ),
-                                    ),
-                            ),
-                          ],
-                        ],
-                      ),
-                    ),
-                if (selectedTab == 'saved')
-                  if (app.itemsLoading && app.items.isEmpty)
-                    const Padding(
-                      padding: EdgeInsets.all(28),
-                      child: Center(child: CircularProgressIndicator()),
-                    )
-                  else if (app.itemsError != null)
-                    _ProfileLoadError(
-                      message: app.itemsError!,
-                      onRetry: () => unawaited(app.loadItems(force: true)),
-                    )
-                  else if (saved.isEmpty)
-                    const Center(
-                      child: Padding(
-                        padding: EdgeInsets.all(30),
-                        child: Text('Хадгалсан зар алга'),
-                      ),
-                    )
-                  else
-                    for (final i in saved)
-                      row(i, '${i.owner.name} · ${i.price}'),
-              ],
-            ),
-          ),
-        ],
+                                        ),
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                    if (selectedTab == 'saved')
+                      if (app.itemsLoading && app.items.isEmpty)
+                        const Padding(
+                          padding: EdgeInsets.all(28),
+                          child: Center(child: CircularProgressIndicator()),
+                        )
+                      else if (app.itemsError != null)
+                        _ProfileLoadError(
+                          message: app.itemsError!,
+                          onRetry: () => unawaited(app.loadItems(force: true)),
+                        )
+                      else if (saved.isEmpty)
+                        const Center(
+                          child: Padding(
+                            padding: EdgeInsets.all(30),
+                            child: Text('Хадгалсан зар алга'),
+                          ),
+                        )
+                      else
+                        for (final i in saved)
+                          row(i, '${i.owner.name} · ${i.price}'),
+                  ],
+                ),
+              ),
+            ],
+          );
+        },
       );
-    },
-  );
 }
 
 class _ProfileLoadError extends StatelessWidget {
@@ -632,22 +686,22 @@ class _ProfileLoadError extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-    margin: const EdgeInsets.symmetric(vertical: 12),
-    padding: const EdgeInsets.all(14),
-    decoration: BoxDecoration(
-      color: kSoft,
-      borderRadius: BorderRadius.circular(14),
-    ),
-    child: Column(
-      children: [
-        Text(
-          'Мэдээлэл ачаалж чадсангүй\n$message',
-          textAlign: TextAlign.center,
+        margin: const EdgeInsets.symmetric(vertical: 12),
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: kSoft,
+          borderRadius: BorderRadius.circular(14),
         ),
-        TextButton(onPressed: onRetry, child: const Text('Дахин оролдох')),
-      ],
-    ),
-  );
+        child: Column(
+          children: [
+            Text(
+              'Мэдээлэл ачаалж чадсангүй\n$message',
+              textAlign: TextAlign.center,
+            ),
+            TextButton(onPressed: onRetry, child: const Text('Дахин оролдох')),
+          ],
+        ),
+      );
 }
 
 class _RotatingQuoteCard extends StatefulWidget {
@@ -684,33 +738,33 @@ class _RotatingQuoteCardState extends State<_RotatingQuoteCard> {
 
   @override
   Widget build(BuildContext context) => Container(
-    margin: const EdgeInsets.symmetric(horizontal: 16),
-    padding: const EdgeInsets.all(18),
-    decoration: BoxDecoration(
-      gradient: LinearGradient(
-        colors: app.isDarkMode
-            ? const [Color(0xFF422331), Color(0xFF824058)]
-            : const [kDeep, kAcc],
-      ),
-      borderRadius: BorderRadius.circular(22),
-    ),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          '💌 ${widget.userName}, чамд зориулав',
-          style: const TextStyle(
-            color: Colors.white,
-            fontWeight: FontWeight.w800,
+        margin: const EdgeInsets.symmetric(horizontal: 16),
+        padding: const EdgeInsets.all(18),
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            colors: app.isDarkMode
+                ? const [Color(0xFF422331), Color(0xFF824058)]
+                : const [kDeep, kAcc],
           ),
+          borderRadius: BorderRadius.circular(22),
         ),
-        const SizedBox(height: 10),
-        AnimatedSwitcher(
-          key: const ValueKey('profile-quote-switcher'),
-          duration: const Duration(milliseconds: 650),
-          switchInCurve: Curves.easeOutCubic,
-          switchOutCurve: Curves.easeInCubic,
-          transitionBuilder: (child, animation) {
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              '💌 ${widget.userName}, чамд зориулав',
+              style: const TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+            const SizedBox(height: 10),
+            AnimatedSwitcher(
+              key: const ValueKey('profile-quote-switcher'),
+              duration: const Duration(milliseconds: 650),
+              switchInCurve: Curves.easeOutCubic,
+              switchOutCurve: Curves.easeInCubic,
+              transitionBuilder: (child, animation) {
             final slide =
                 Tween<Offset>(
                   begin: const Offset(0, 0.18),
@@ -721,24 +775,24 @@ class _RotatingQuoteCardState extends State<_RotatingQuoteCard> {
                     curve: Curves.easeOutCubic,
                   ),
                 );
-            return FadeTransition(
-              opacity: animation,
-              child: SlideTransition(position: slide, child: child),
-            );
-          },
-          child: Text(
-            quotes[_quoteIndex],
-            key: ValueKey('profile-quote-$_quoteIndex'),
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 16,
-              fontWeight: FontWeight.w600,
+                return FadeTransition(
+                  opacity: animation,
+                  child: SlideTransition(position: slide, child: child),
+                );
+              },
+              child: Text(
+                quotes[_quoteIndex],
+                key: ValueKey('profile-quote-$_quoteIndex'),
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
             ),
-          ),
+          ],
         ),
-      ],
-    ),
-  );
+      );
 }
 
 void editProfile(BuildContext context) {
@@ -751,8 +805,8 @@ void editProfile(BuildContext context) {
   String? selectedFaculty = studentDepartmentOptions.contains(u.faculty)
       ? u.faculty
       : u.role == 'student'
-      ? 'Бусад'
-      : null;
+          ? 'Бусад'
+          : null;
   var year = u.year;
   Uint8List? img = u.img;
   var pickedNewImage = false;
@@ -769,42 +823,42 @@ void editProfile(BuildContext context) {
           required TextEditingController controller,
           int maxLines = 1,
         }) => Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              label,
-              style: TextStyle(
-                color: appTextColor,
-                fontSize: 13,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            const SizedBox(height: 7),
-            TextField(
-              controller: controller,
-              maxLines: maxLines,
-              minLines: maxLines,
-              decoration: InputDecoration(
-                hintText: hint,
-                prefixIcon: Icon(icon, color: appMutedTextColor, size: 20),
-                filled: true,
-                fillColor: appRaisedSurfaceColor,
-                contentPadding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 14,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  label,
+                  style: TextStyle(
+                    color: appTextColor,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
-                enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(15),
-                  borderSide: BorderSide(color: appSoftColor),
+                const SizedBox(height: 7),
+                TextField(
+                  controller: controller,
+                  maxLines: maxLines,
+                  minLines: maxLines,
+                  decoration: InputDecoration(
+                    hintText: hint,
+                    prefixIcon: Icon(icon, color: appMutedTextColor, size: 20),
+                    filled: true,
+                    fillColor: appRaisedSurfaceColor,
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 14,
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(15),
+                      borderSide: BorderSide(color: appSoftColor),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(15),
+                      borderSide: BorderSide(color: appAccentColor, width: 1.5),
+                    ),
+                  ),
                 ),
-                focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(15),
-                  borderSide: BorderSide(color: appAccentColor, width: 1.5),
-                ),
-              ),
-            ),
-          ],
-        );
+              ],
+            );
 
         Future<void> selectImage() async {
           final selected = await pickImage();

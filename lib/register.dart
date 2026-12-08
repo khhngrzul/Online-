@@ -1,17 +1,13 @@
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
-<<<<<<< Updated upstream
-import 'package:lottie/lottie.dart';
-import 'api_service.dart';
-import 'models.dart';
-=======
 import 'package:flutter/services.dart';
 
+import 'api_service.dart';
 import 'login.dart';
+import 'models.dart';
 import 'password_validation.dart';
 import 'password_requirements.dart';
->>>>>>> Stashed changes
 
 class SchoolRegisterScreen extends StatefulWidget {
   const SchoolRegisterScreen({super.key});
@@ -22,9 +18,6 @@ class SchoolRegisterScreen extends StatefulWidget {
 
 class _SchoolRegisterScreenState extends State<SchoolRegisterScreen>
     with TickerProviderStateMixin {
-<<<<<<< Updated upstream
-  bool agreeToTerms = false;
-=======
   static const Color kInk = Color(0xFF35131E);
   static const Color kDeep = Color(0xFF541D30);
   static const Color kDark = Color(0xFF70263F);
@@ -55,22 +48,11 @@ class _SchoolRegisterScreenState extends State<SchoolRegisterScreen>
 
   late final AnimationController _animationController;
 
->>>>>>> Stashed changes
   bool obscurePassword = true;
   bool obscureConfirmPassword = true;
   bool isLoading = false;
 
   String? selectedCourse;
-<<<<<<< Updated upstream
-  final List<String> courseOptions = [
-    '1-р курс',
-    '2-р курс',
-    '3-р курс',
-    '4-р курс'
-  ];
-
-=======
->>>>>>> Stashed changes
   String? selectedDepartment;
 
   final List<String> courseOptions = [
@@ -90,31 +72,6 @@ class _SchoolRegisterScreenState extends State<SchoolRegisterScreen>
     'Бусад',
   ];
 
-<<<<<<< Updated upstream
-  final TextEditingController _customDepartmentController =
-      TextEditingController();
-  final TextEditingController _lastNameController = TextEditingController();
-  final TextEditingController _firstNameController = TextEditingController();
-  final TextEditingController _studentCodeController = TextEditingController();
-  final TextEditingController _phoneController = TextEditingController();
-  final TextEditingController _emailController = TextEditingController();
-  final TextEditingController _passwordController = TextEditingController();
-  final TextEditingController _confirmPasswordController =
-      TextEditingController();
-  late final AnimationController _lottieController;
-
-  // 🍷 Wine Color Palette кодууд[cite: 7]
-  static const Color wine1 = Color(0xFFA2304F);
-  static const Color wine2 = Color(0xFF8D1538);
-  static const Color wine3 = Color(0xFF790222);
-  static const Color wine4 = Color(0xFF5E011C);
-  static const Color wine5 = Color(0xFF3F0112);
-
-  static const Color darkText = Color(0xFF2D3748);
-  static const Color inputBorderColor = Color(0xFFE2E8F0);
-
-=======
->>>>>>> Stashed changes
   @override
   void initState() {
     super.initState();
@@ -129,89 +86,6 @@ class _SchoolRegisterScreenState extends State<SchoolRegisterScreen>
 
   @override
   void dispose() {
-<<<<<<< Updated upstream
-    _lottieController.dispose();
-    _customDepartmentController.dispose();
-    _lastNameController.dispose();
-    _firstNameController.dispose();
-    _studentCodeController.dispose();
-    _phoneController.dispose();
-    _emailController.dispose();
-    _passwordController.dispose();
-    _confirmPasswordController.dispose();
-    super.dispose();
-  }
-
-  void _showMessage(String message) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
-  }
-
-  Future<void> _submitRegistration() async {
-    final lastName = _lastNameController.text.trim();
-    final firstName = _firstNameController.text.trim();
-    final studentCode = _studentCodeController.text.trim();
-    final phoneNumber = _phoneController.text.trim();
-    final email = _emailController.text.trim();
-    final password = _passwordController.text;
-    final department = selectedDepartment == 'Бусад'
-        ? _customDepartmentController.text.trim()
-        : selectedDepartment ?? '';
-
-    if (lastName.isEmpty ||
-        firstName.isEmpty ||
-        studentCode.isEmpty ||
-        phoneNumber.isEmpty ||
-        email.isEmpty ||
-        password.isEmpty ||
-        selectedCourse == null ||
-        department.isEmpty) {
-      _showMessage('Бүх талбарыг бөглөнө үү');
-      return;
-    }
-    if (password.length < 8) {
-      _showMessage('Нууц үг хамгийн багадаа 8 тэмдэгт байна');
-      return;
-    }
-    if (password != _confirmPasswordController.text) {
-      _showMessage('Нууц үг таарахгүй байна');
-      return;
-    }
-    if (!agreeToTerms) {
-      _showMessage('Үйлчилгээний нөхцөлийг зөвшөөрнө үү');
-      return;
-    }
-    if (isLoading) return;
-
-    setState(() => isLoading = true);
-    try {
-      await app.registerStudent(
-        lastName: lastName,
-        firstName: firstName,
-        studentCode: studentCode,
-        phoneNumber: phoneNumber,
-        email: email,
-        password: password,
-        course: selectedCourse!,
-        department: department,
-      );
-      if (!mounted) return;
-      _showMessage('Амжилттай бүртгэгдлээ. Одоо нэвтэрнэ үү.');
-      Navigator.pop(context);
-    } on ApiException catch (error) {
-      if (mounted) _showMessage(error.message);
-    } on Exception catch (error) {
-      if (mounted) _showMessage('Сервертэй холбогдож чадсангүй: $error');
-    } finally {
-      if (mounted) setState(() => isLoading = false);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final size = MediaQuery.of(context).size;
-=======
     _animationController.dispose();
 
     surnameController.dispose();
@@ -226,323 +100,45 @@ class _SchoolRegisterScreenState extends State<SchoolRegisterScreen>
     super.dispose();
   }
 
-  void _register() {
+  Future<void> _register() async {
+    if (isLoading) return;
     if (!_formKey.currentState!.validate()) {
       _snailMascotKey.currentState?.showRegistrationReaction(success: false);
       return;
     }
->>>>>>> Stashed changes
 
-    _snailMascotKey.currentState?.showRegistrationReaction(success: true);
-
-<<<<<<< Updated upstream
-              Expanded(
-                child: Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.symmetric(
-                      horizontal: 24.0, vertical: 18.0),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: const BorderRadius.only(
-                      topLeft: Radius.circular(36),
-                      topRight: Radius.circular(36),
-                    ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.18),
-                        blurRadius: 25,
-                        offset: const Offset(0, -5),
-                      ),
-                    ],
-                  ),
-                  child: SingleChildScrollView(
-                    physics: const BouncingScrollPhysics(),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        // Нэвтрэх / Бүртгүүлэх шилжих Toggle товч
-                        _buildAuthToggle(isLogin: false),
-                        const SizedBox(height: 16),
-
-                        // 1. Овог болон Нэр
-                        Row(
-                          children: [
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  _buildLabel('Овог'),
-                                  const SizedBox(height: 4),
-                                  _buildTextField(
-                                      hintText: 'Овог',
-                                      icon: Icons.person_outline_rounded,
-                                      controller: _lastNameController),
-                                ],
-                              ),
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  _buildLabel('Нэр'),
-                                  const SizedBox(height: 4),
-                                  _buildTextField(
-                                      hintText: 'Нэр',
-                                      icon: Icons.person_outline_rounded,
-                                      controller: _firstNameController),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 12),
-
-                        // 2. Оюутны код
-                        _buildLabel('Оюутны код'),
-                        const SizedBox(height: 4),
-                        _buildTextField(
-                            hintText: 'Оюутны кодоо оруулна уу',
-                            icon: Icons.badge_outlined,
-                            controller: _studentCodeController),
-                        const SizedBox(height: 12),
-
-                        _buildLabel('Утасны дугаар'),
-                        const SizedBox(height: 4),
-                        _buildTextField(
-                          hintText: 'Утасны дугаараа оруулна уу',
-                          icon: Icons.phone_outlined,
-                          controller: _phoneController,
-                          keyboardType: TextInputType.phone,
-                        ),
-                        const SizedBox(height: 12),
-
-                        // 3. И-мэйл хаяг
-                        _buildLabel('И-мэйл хаяг'),
-                        const SizedBox(height: 4),
-                        _buildTextField(
-                          hintText: 'name@example.com',
-                          icon: Icons.alternate_email_rounded,
-                          controller: _emailController,
-                          keyboardType: TextInputType.emailAddress,
-                        ),
-                        const SizedBox(height: 12),
-
-                        // 4. Курс & Тэнхим
-                        Row(
-                          children: [
-                            Expanded(
-                              flex: 4,
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  _buildLabel('Курс'),
-                                  const SizedBox(height: 4),
-                                  _buildDropdown(
-                                    hintText: 'Сонгох',
-                                    value: selectedCourse,
-                                    items: courseOptions,
-                                    onChanged: (val) =>
-                                        setState(() => selectedCourse = val),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              flex: 6,
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  _buildLabel('Тэнхим'),
-                                  const SizedBox(height: 4),
-                                  _buildDropdown(
-                                    hintText: 'Тэнхим сонгох',
-                                    value: selectedDepartment,
-                                    items: departmentOptions,
-                                    onChanged: (val) => setState(
-                                        () => selectedDepartment = val),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-
-                        // Хэрэв "Бусад" сонгогдвол гарч ирэх TextField
-                        if (selectedDepartment == 'Бусад') ...[
-                          const SizedBox(height: 12),
-                          _buildLabel('Бусад тэнхимийн нэр'),
-                          const SizedBox(height: 4),
-                          TextField(
-                            controller: _customDepartmentController,
-                            style:
-                                const TextStyle(fontSize: 13, color: darkText),
-                            decoration: InputDecoration(
-                              hintText: 'Тэнхимийн нэрээ бичнэ үү',
-                              hintStyle: const TextStyle(
-                                  color: Colors.black38, fontSize: 12),
-                              prefixIcon: const Icon(Icons.edit_outlined,
-                                  color: wine2, size: 18),
-                              filled: true,
-                              fillColor: const Color(0xFFF8FAFC),
-                              contentPadding: const EdgeInsets.symmetric(
-                                  horizontal: 16, vertical: 12),
-                              border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(30),
-                                borderSide: const BorderSide(
-                                    color: inputBorderColor, width: 1.2),
-                              ),
-                              enabledBorder: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(30),
-                                borderSide: const BorderSide(
-                                    color: inputBorderColor, width: 1.2),
-                              ),
-                              focusedBorder: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(30),
-                                borderSide:
-                                    const BorderSide(color: wine2, width: 1.5),
-                              ),
-                            ),
-                          ),
-                        ],
-
-                        const SizedBox(height: 12),
-
-                        // 5. Нууц үг
-                        _buildLabel('Нууц үг'),
-                        const SizedBox(height: 4),
-                        _buildTextField(
-                          hintText: 'Нууц үгээ оруулна уу',
-                          icon: Icons.lock_outline_rounded,
-                          controller: _passwordController,
-                          isPassword: true,
-                          obscureText: obscurePassword,
-                          onTogglePassword: () {
-                            setState(() {
-                              obscurePassword = !obscurePassword;
-                            });
-                          },
-                        ),
-                        const SizedBox(height: 12),
-
-                        // 6. Нууц үг давтах
-                        _buildLabel('Нууц үг давтах'),
-                        const SizedBox(height: 4),
-                        _buildTextField(
-                          hintText: 'Нууц үгээ дахин оруулна уу',
-                          icon: Icons.lock_outline_rounded,
-                          controller: _confirmPasswordController,
-                          isPassword: true,
-                          obscureText: obscureConfirmPassword,
-                          onTogglePassword: () {
-                            setState(() {
-                              obscureConfirmPassword = !obscureConfirmPassword;
-                            });
-                          },
-                        ),
-                        const SizedBox(height: 12),
-
-                        // Үйлчилгээний нөхцөл Checkbox
-                        Row(
-                          children: [
-                            SizedBox(
-                              height: 20,
-                              width: 20,
-                              child: Checkbox(
-                                value: agreeToTerms,
-                                activeColor: wine2,
-                                shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(5)),
-                                onChanged: (value) {
-                                  setState(() {
-                                    agreeToTerms = value ?? false;
-                                  });
-                                },
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            const Expanded(
-                              child: Text(
-                                'Үйлчилгээний нөхцөлийг зөвшөөрч байна',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  color: darkText,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 18),
-
-                        // БҮРТГҮҮЛЭХ Товчлуур
-                        Container(
-                          width: double.infinity,
-                          height: 50,
-                          decoration: BoxDecoration(
-                            gradient: const LinearGradient(
-                                colors: [wine1, wine2, wine3]),
-                            borderRadius: BorderRadius.circular(30),
-                            boxShadow: [
-                              BoxShadow(
-                                color: wine2.withValues(alpha: 0.4),
-                                blurRadius: 10,
-                                offset: const Offset(0, 4),
-                              ),
-                            ],
-                          ),
-                          child: ElevatedButton(
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: Colors.transparent,
-                              shadowColor: Colors.transparent,
-                              shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(30)),
-                            ),
-                            onPressed: isLoading ? null : _submitRegistration,
-                            child: isLoading
-                                ? const SizedBox(
-                                    width: 22,
-                                    height: 22,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2,
-                                      color: Colors.white,
-                                    ),
-                                  )
-                                : const Text(
-                                    'БҮРТГҮҮЛЭХ',
-                                    style: TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 15,
-                                      fontWeight: FontWeight.bold,
-                                      letterSpacing: 1.5,
-                                    ),
-                                  ),
-                          ),
-                        ),
-                        const SizedBox(height: 10),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-=======
     final department = selectedDepartment == 'Бусад'
         ? customDepartmentController.text.trim()
-        : selectedDepartment;
+        : selectedDepartment ?? '';
+    if (selectedCourse == null || department.isEmpty) {
+      _snailMascotKey.currentState?.showRegistrationReaction(success: false);
+      _showMessage('Бүх талбарыг бөглөнө үү');
+      return;
+    }
 
-    // Backend / Firebase холболтыг энд хийнэ.
-    _showMessage('Мэдээлэл амжилттай шалгагдлаа!');
-
-    debugPrint('Овог: ${surnameController.text}');
-    debugPrint('Нэр: ${nameController.text}');
-    debugPrint('Оюутны код: ${studentCodeController.text}');
-    debugPrint('Утасны дугаар: ${phoneController.text}');
-    debugPrint('Имэйл: ${emailController.text}');
-    debugPrint('Курс: $selectedCourse');
-    debugPrint('Тэнхим: $department');
+    setState(() => isLoading = true);
+    try {
+      await app.registerStudent(
+        lastName: surnameController.text.trim(),
+        firstName: nameController.text.trim(),
+        studentCode: studentCodeController.text.trim(),
+        phoneNumber: phoneController.text.trim(),
+        email: emailController.text.trim(),
+        password: passwordController.text,
+        course: selectedCourse!,
+        department: department,
+      );
+      if (!mounted) return;
+      _snailMascotKey.currentState?.showRegistrationReaction(success: true);
+      _showMessage('Амжилттай бүртгэгдлээ. Одоо нэвтэрнэ үү.');
+      Navigator.pop(context);
+    } on ApiException catch (error) {
+      if (mounted) _showMessage(error.message);
+    } on Exception catch (error) {
+      if (mounted) _showMessage('Сервертэй холбогдож чадсангүй: $error');
+    } finally {
+      if (mounted) setState(() => isLoading = false);
+    }
   }
 
   void _validateOnChange() {
@@ -561,63 +157,10 @@ class _SchoolRegisterScreenState extends State<SchoolRegisterScreen>
         behavior: SnackBarBehavior.floating,
         backgroundColor: wine3,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
->>>>>>> Stashed changes
       ),
     );
   }
 
-<<<<<<< Updated upstream
-  // Segmented Toggle Товчлуур
-  Widget _buildAuthToggle({required bool isLogin}) {
-    return Container(
-      height: 48,
-      padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(
-        color: wine1.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(30),
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: GestureDetector(
-              onTap: () {
-                Navigator.pop(context);
-              },
-              child: Container(
-                alignment: Alignment.center,
-                child: const Text(
-                  'Нэвтрэх',
-                  style: TextStyle(
-                      fontSize: 14, fontWeight: FontWeight.bold, color: wine3),
-                ),
-              ),
-            ),
-          ),
-          Expanded(
-            child: GestureDetector(
-              onTap: () {},
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 250),
-                decoration: BoxDecoration(
-                  gradient: const LinearGradient(colors: [wine1, wine2, wine3]),
-                  borderRadius: BorderRadius.circular(26),
-                  boxShadow: [
-                    BoxShadow(
-                      color: wine2.withValues(alpha: 0.3),
-                      blurRadius: 8,
-                      offset: const Offset(0, 3),
-                    )
-                  ],
-                ),
-                alignment: Alignment.center,
-                child: const Text(
-                  'Бүртгүүлэх',
-                  style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.white),
-                ),
-=======
   @override
   Widget build(BuildContext context) {
     final screenWidth = MediaQuery.sizeOf(context).width;
@@ -684,16 +227,15 @@ class _SchoolRegisterScreenState extends State<SchoolRegisterScreen>
             child: FadeTransition(
               opacity: _animationController,
               child: SlideTransition(
-                position:
-                    Tween<Offset>(
-                      begin: const Offset(0, 0.04),
-                      end: Offset.zero,
-                    ).animate(
-                      CurvedAnimation(
-                        parent: _animationController,
-                        curve: Curves.easeOutCubic,
-                      ),
-                    ),
+                position: Tween<Offset>(
+                  begin: const Offset(0, 0.04),
+                  end: Offset.zero,
+                ).animate(
+                  CurvedAnimation(
+                    parent: _animationController,
+                    curve: Curves.easeOutCubic,
+                  ),
+                ),
                 child: Column(
                   children: [
                     Expanded(
@@ -798,7 +340,8 @@ class _SchoolRegisterScreenState extends State<SchoolRegisterScreen>
                                                   LengthLimitingTextInputFormatter(
                                                     10,
                                                   ),
-                                                  FilteringTextInputFormatter.allow(
+                                                  FilteringTextInputFormatter
+                                                      .allow(
                                                     RegExp(r'[a-zA-Z0-9]'),
                                                   ),
                                                 ],
@@ -920,7 +463,8 @@ class _SchoolRegisterScreenState extends State<SchoolRegisterScreen>
                                                 const SizedBox(height: 20),
                                                 _buildTextField(
                                                   label: 'Бусад тэнхимийн нэр',
-                                                  hint: 'Тэнхимийн нэрээ бичнэ үү',
+                                                  hint:
+                                                      'Тэнхимийн нэрээ бичнэ үү',
                                                   icon: Icons.edit_outlined,
                                                   controller:
                                                       customDepartmentController,
@@ -932,7 +476,8 @@ class _SchoolRegisterScreenState extends State<SchoolRegisterScreen>
                                               // НУУЦ ҮГ
                                               _buildTextField(
                                                 label: 'Нууц үг',
-                                                hint: '8-20 тэмдэгт, том/жижиг үсэг, тоо',
+                                                hint:
+                                                    '8-20 тэмдэгт, том/жижиг үсэг, тоо',
                                                 icon:
                                                     Icons.lock_outline_rounded,
                                                 controller: passwordController,
@@ -964,7 +509,8 @@ class _SchoolRegisterScreenState extends State<SchoolRegisterScreen>
                                               // НУУЦ ҮГ ДАВТАХ
                                               _buildTextField(
                                                 label: 'Нууц үг давтах',
-                                                hint: 'Нууц үгээ дахин оруулна уу',
+                                                hint:
+                                                    'Нууц үгээ дахин оруулна уу',
                                                 icon:
                                                     Icons.lock_outline_rounded,
                                                 controller:
@@ -1033,7 +579,6 @@ class _SchoolRegisterScreenState extends State<SchoolRegisterScreen>
                     ),
                   ],
                 ),
->>>>>>> Stashed changes
               ),
             ),
           ),
@@ -1042,13 +587,6 @@ class _SchoolRegisterScreenState extends State<SchoolRegisterScreen>
     );
   }
 
-<<<<<<< Updated upstream
-  Widget _buildLabel(String label) {
-    return Text(
-      label,
-      style: const TextStyle(
-          fontSize: 12, fontWeight: FontWeight.bold, color: darkText),
-=======
   Widget _buildSnailMascot() => AnimatedSnailMascot(key: _snailMascotKey);
 
   // LOGIN / REGISTER TOGGLE
@@ -1080,7 +618,6 @@ class _SchoolRegisterScreenState extends State<SchoolRegisterScreen>
               ),
             ),
           ),
-
           Expanded(
             child: Container(
               decoration: BoxDecoration(
@@ -1107,7 +644,6 @@ class _SchoolRegisterScreenState extends State<SchoolRegisterScreen>
           ),
         ],
       ),
->>>>>>> Stashed changes
     );
   }
 
@@ -1116,50 +652,14 @@ class _SchoolRegisterScreenState extends State<SchoolRegisterScreen>
     required String label,
     String? hint,
     required IconData icon,
-<<<<<<< Updated upstream
-    TextEditingController? controller,
-=======
     required TextEditingController controller,
     TextInputType keyboardType = TextInputType.text,
->>>>>>> Stashed changes
     bool isPassword = false,
     bool obscureText = false,
     VoidCallback? onTogglePassword,
     String? Function(String?)? validator,
     List<TextInputFormatter>? inputFormatters,
   }) {
-<<<<<<< Updated upstream
-    return Container(
-      decoration: BoxDecoration(
-        color: const Color(0xFFF8FAFC),
-        borderRadius: BorderRadius.circular(30),
-        border: Border.all(color: inputBorderColor, width: 1.2),
-      ),
-      child: TextField(
-        controller: controller,
-        obscureText: obscureText,
-        keyboardType: keyboardType,
-        style: const TextStyle(fontSize: 13, color: darkText),
-        decoration: InputDecoration(
-          hintText: hintText,
-          hintStyle: const TextStyle(color: Colors.black38, fontSize: 12),
-          prefixIcon: Icon(icon, color: wine2, size: 18),
-          suffixIcon: isPassword
-              ? IconButton(
-                  icon: Icon(
-                    obscureText
-                        ? Icons.visibility_off_outlined
-                        : Icons.visibility_outlined,
-                    color: wine2,
-                    size: 18,
-                  ),
-                  onPressed: onTogglePassword,
-                )
-              : null,
-          border: InputBorder.none,
-          contentPadding:
-              const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-=======
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -1170,11 +670,8 @@ class _SchoolRegisterScreenState extends State<SchoolRegisterScreen>
             fontSize: 12,
             fontWeight: FontWeight.w700,
           ),
->>>>>>> Stashed changes
         ),
-
         const SizedBox(height: 8),
-
         TextFormField(
           controller: controller,
           onChanged: (_) => _validateOnChange(),
@@ -1182,8 +679,7 @@ class _SchoolRegisterScreenState extends State<SchoolRegisterScreen>
           obscureText: obscureText,
           inputFormatters: inputFormatters,
           autovalidateMode: AutovalidateMode.onUserInteraction,
-          validator:
-              validator ??
+          validator: validator ??
               (value) {
                 if (value == null || value.trim().isEmpty) {
                   return 'Энэ талбарыг бөглөнө үү';
@@ -1252,22 +748,6 @@ class _SchoolRegisterScreenState extends State<SchoolRegisterScreen>
     required IconData icon,
     required ValueChanged<String?> onChanged,
   }) {
-<<<<<<< Updated upstream
-    return Container(
-      decoration: BoxDecoration(
-        color: const Color(0xFFF8FAFC),
-        borderRadius: BorderRadius.circular(30),
-        border: Border.all(color: inputBorderColor, width: 1.2),
-      ),
-      padding: const EdgeInsets.symmetric(horizontal: 4),
-      child: DropdownButtonFormField<String>(
-        initialValue: value,
-        isExpanded: true,
-        hint: Text(
-          hintText,
-          overflow: TextOverflow.ellipsis,
-          style: const TextStyle(color: Colors.black38, fontSize: 12),
-=======
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -1278,11 +758,8 @@ class _SchoolRegisterScreenState extends State<SchoolRegisterScreen>
             fontSize: 12,
             fontWeight: FontWeight.w700,
           ),
->>>>>>> Stashed changes
         ),
-
         const SizedBox(height: 8),
-
         DropdownButtonFormField<String>(
           initialValue: value,
           isExpanded: true,
@@ -1360,7 +837,7 @@ class _SchoolRegisterScreenState extends State<SchoolRegisterScreen>
         ],
       ),
       child: ElevatedButton(
-        onPressed: _register,
+        onPressed: isLoading ? null : _register,
         style: ElevatedButton.styleFrom(
           backgroundColor: Colors.transparent,
           shadowColor: Colors.transparent,
@@ -1368,22 +845,35 @@ class _SchoolRegisterScreenState extends State<SchoolRegisterScreen>
             borderRadius: BorderRadius.circular(17),
           ),
         ),
-        child: const Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Text(
-              'БҮРТГҮҮЛЭХ',
-              style: TextStyle(
-                color: Colors.white,
-                fontSize: 14,
-                fontWeight: FontWeight.bold,
-                letterSpacing: 1.4,
+        child: isLoading
+            ? const SizedBox(
+                width: 22,
+                height: 22,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2.4,
+                  color: Colors.white,
+                ),
+              )
+            : const Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(
+                    'БҮРТГҮҮЛЭХ',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 14,
+                      fontWeight: FontWeight.bold,
+                      letterSpacing: 1.4,
+                    ),
+                  ),
+                  SizedBox(width: 10),
+                  Icon(
+                    Icons.arrow_forward_rounded,
+                    color: Colors.white,
+                    size: 19,
+                  ),
+                ],
               ),
-            ),
-            SizedBox(width: 10),
-            Icon(Icons.arrow_forward_rounded, color: Colors.white, size: 19),
-          ],
-        ),
       ),
     );
   }

@@ -1013,8 +1013,6 @@ class AppState extends ChangeNotifier {
 
   void change() => notifyListeners();
 
-  bool get isDarkMode => darkMode.value;
-
   void toggleTheme() {
     darkMode.value = !darkMode.value;
     notifyListeners();
